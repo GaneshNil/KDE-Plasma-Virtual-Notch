@@ -79,7 +79,7 @@ Item {
             border.color: panel.accent
         }
         contentItem: RowLayout {
-            spacing: 7
+            spacing: (command.text.length > 0 || !!command.detail) ? 7 : 0
             Kirigami.Icon {
                 visible: !!command.glyph
                 source: command.glyph
@@ -87,17 +87,21 @@ Item {
                 color: command.selected ? panel.accent : panel.n.cDim
                 Layout.preferredWidth: 17
                 Layout.preferredHeight: 17
+                Layout.alignment: (command.text.length === 0 && !command.detail) ? Qt.AlignCenter : Qt.AlignVCenter
             }
             ColumnLayout {
+                visible: command.text.length > 0 || !!command.detail
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 1
                 Text {
                     id: titleText
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     textFormat: Text.PlainText
                     text: command.text
                     elide: command.wrap ? Text.ElideNone : Text.ElideRight
-                    wrapMode: command.wrap ? Text.WrapAnywhere : Text.NoWrap
+                    wrapMode: command.wrap ? Text.Wrap : Text.NoWrap
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
                     color: command.selected ? panel.accent : panel.n.cText
@@ -105,10 +109,11 @@ Item {
                 Caption {
                     visible: !!command.detail
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: command.detail
                     font.pixelSize: 12
-                    elide: Text.ElideRight
-                    wrapMode: command.wrap ? Text.WrapAnywhere : Text.NoWrap
+                    elide: command.wrap ? Text.ElideNone : Text.ElideRight
+                    wrapMode: command.wrap ? Text.Wrap : Text.NoWrap
                 }
             }
         }
@@ -524,15 +529,21 @@ Item {
     Component {
         id: notifications
         ColumnLayout {
+            spacing: 6
             Caption { visible: !panel.notices.count; text: "No recent notifications" }
             Repeater {
                 model: panel.notices.notificationList
                 RowLayout {
                     required property var modelData
                     Layout.fillWidth: true
+                    spacing: 6
                     Command {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         text: parent.modelData.summary
-                        detail: parent.modelData.app + (parent.modelData.body ? " · " + parent.modelData.body : "")
+                        detail: (parent.modelData.app && parent.modelData.app !== parent.modelData.summary
+                                 ? parent.modelData.app + (parent.modelData.body ? " · " : "")
+                                 : "") + (parent.modelData.body || "")
                         wrap: true
                         enabled: parent.modelData.actionable
                         onClicked: panel.notices.invokeDefault(parent.modelData.row)
@@ -540,7 +551,11 @@ Item {
                     Command {
                         visible: parent.modelData.closable
                         Layout.fillWidth: false
-                        implicitWidth: 34
+                        Layout.preferredWidth: 34
+                        Layout.preferredHeight: 34
+                        Layout.alignment: Qt.AlignTop
+                        leftPadding: 0
+                        rightPadding: 0
                         glyph: "window-close-symbolic"
                         Accessible.name: "Dismiss notification"
                         onClicked: panel.notices.dismiss(parent.modelData.row)

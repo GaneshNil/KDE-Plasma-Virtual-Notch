@@ -428,6 +428,20 @@ ColumnLayout {
             }
         }
         IslandButton {
+            readonly property bool matched: panel.n.themeMode === "wallpaper"
+            iconOnly: true
+            checkable: true
+            checked: matched
+            glyph: "color-management-symbolic"
+            text: matched ? "Adaptive wallpaper theme on" : "Match island theme to wallpaper"
+            Accessible.role: Accessible.CheckBox
+            Accessible.checkable: true
+            Accessible.checked: matched
+            Controls.ToolTip.visible: hovered
+            Controls.ToolTip.text: text
+            onClicked: panel.n.toggleWallpaperTheme()
+        }
+        IslandButton {
             readonly property bool saved: !!panel.selection && panel.favorites.indexOf(panel.selection.path) >= 0
             iconOnly: true
             checkable: true

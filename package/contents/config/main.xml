@@ -37,8 +37,17 @@
     <entry name="artworkAccentEnabled" type="Bool"><default>true</default></entry>
     <entry name="compactLayout" type="Bool"><default>false</default></entry>
     <!-- Appearance & Theme -->
+    <entry name="themeMode" type="String">
+      <default>custom</default>
+    </entry>
     <entry name="backgroundColor" type="Color">
       <default>#0b0c10</default>
+    </entry>
+    <entry name="surfaceColor" type="Color">
+      <default>#17191f</default>
+    </entry>
+    <entry name="textColor" type="Color">
+      <default>#f5f5f7</default>
     </entry>
     <entry name="accentColor" type="Color">
       <default>#c084fc</default>
@@ -68,6 +77,9 @@
     </entry>
     <entry name="wallpaperTransition" type="String">
       <default>circle</default>
+    </entry>
+    <entry name="wallpaperTransitionDurationMs" type="Int">
+      <default>900</default>
     </entry>
     <entry name="bridgeToken" type="String">
       <default></default>

@@ -18,6 +18,7 @@ QtObject {
     readonly property string activeReason: current ? current.reason : ""
     readonly property int currentPriority: current ? current.priority : priorityAmbient
     readonly property color activeAccentColor: current ? current.accent : defaultAccent
+    readonly property var activeMeta: current && current.meta ? current.meta : null
 
     property Timer expiry: Timer {
         onTriggered: queue.advance()
@@ -41,11 +42,12 @@ QtObject {
         }
     }
 
-    function postEvent(moduleId, reason, priority, durationMs, accentColor) {
+    function postEvent(moduleId, reason, priority, durationMs, accentColor, meta) {
         if (userInteracting || !reason) return;
         const now = Date.now();
         const incoming = {
             moduleId: moduleId, reason: reason, accent: accentColor || defaultAccent,
+            meta: meta || null,
             priority: priority === undefined ? priorityNormal : priority,
             until: now + (durationMs > 0 ? durationMs : defaultDurationMs)
         };

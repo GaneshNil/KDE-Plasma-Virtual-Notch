@@ -337,6 +337,28 @@ class TestBridgeConcurrencyAndRoutes(unittest.TestCase):
         self.assertEqual(st_to, 504)
         self.assertEqual(json.loads(body_to)["error"], "timeout")
 
+        # When a custom hook script exists, both the hook script AND plasma-apply-wallpaperimage run
+        hook_script = self.config.set_wallpaper_script
+        with open(hook_script, "w", encoding="utf-8") as fp:
+            fp.write("#!/bin/sh\nexit 0\n")
+        seen_cmds = []
+
+        def _fake_run(cmd, **kwargs):
+            seen_cmds.append((cmd, kwargs.get("env", {})))
+            return subprocess.CompletedProcess(cmd, 0, "", "")
+
+        with mock.patch("control_bridge.shutil.which", return_value="/usr/bin/plasma-apply-wallpaperimage"), \
+             mock.patch("control_bridge.os.path.isfile", return_value=True), \
+             mock.patch("control_bridge.subprocess.run", side_effect=_fake_run):
+            st_hook, _, body_hook = self._request(
+                "POST", "/api/set_wallpaper", data={"path": valid_img}, headers=hdrs
+            )
+        self.assertEqual(st_hook, 200)
+        self.assertTrue(json.loads(body_hook)["ok"])
+        self.assertEqual(len(seen_cmds), 2)
+        self.assertIn(hook_script, seen_cmds[0][0])
+        self.assertEqual(seen_cmds[1][0], ["/usr/bin/plasma-apply-wallpaperimage", os.path.realpath(valid_img)])
+
     def test_clipboard_copy_clear_and_brightness_zero(self):
         """Clipboard copy/clear enforce opt-in and mutate Klipper; brightness 0 writes 0."""
         hdrs = {"X-VirtualNotch-Token": self.token}

@@ -21,6 +21,7 @@ FocusScope {
     palette.dark: n.cSurface
     property int currentCardIndex: 0
     property int targetContentWidth: n.cardW
+    readonly property bool menuOpen: cardContextMenu.visible
     readonly property var tabs: ["Stats", "Media", "Controls", "Wallpapers"]
     readonly property int inset: n.compactLayout ? 14 : 20
     readonly property color accent: currentCardIndex === 1 && page.item ? (page.item.viewAccent || n.cAccent) : n.cAccent
@@ -64,6 +65,62 @@ FocusScope {
         } else return
         event.accepted = true
     }
+    Controls.Menu {
+        id: cardContextMenu
+        Controls.MenuItem {
+            text: "Configure Virtual Notch…"
+            icon.name: "configure-symbolic"
+            onTriggered: if (card.n && card.n.openSettings) card.n.openSettings()
+        }
+        Controls.MenuItem {
+            text: "Match Theme to Wallpaper"
+            checkable: true
+            checked: !!card.n && card.n.themeMode === "wallpaper"
+            onTriggered: if (card.n && card.n.toggleWallpaperTheme) card.n.toggleWallpaperTheme()
+        }
+        Controls.MenuSeparator {}
+        Controls.MenuItem {
+            text: "Close Dynamic Island"
+            icon.name: "window-close-symbolic"
+            onTriggered: card.n.open = false
+        }
+    }
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        onTapped: cardContextMenu.popup()
+    }
+    component HeaderIconButton: Controls.AbstractButton {
+        id: headerBtn
+        property string iconSource: ""
+        property string iconNameFallback: ""
+        property string tipText: ""
+        implicitWidth: 32
+        implicitHeight: 32
+        hoverEnabled: true
+        Accessible.role: Accessible.Button
+        Controls.ToolTip.visible: hovered && tipText.length > 0
+        Controls.ToolTip.delay: 500
+        Controls.ToolTip.text: tipText
+        background: Rectangle {
+            radius: height / 2
+            color: headerBtn.down ? Qt.rgba(card.n.cText.r, card.n.cText.g, card.n.cText.b, 0.14)
+                   : headerBtn.hovered || headerBtn.visualFocus ? card.n.cRaised
+                   : card.n.cSurface
+            Behavior on color { ColorAnimation { duration: card.n.motionFast; easing.type: Easing.OutCubic } }
+            border.width: headerBtn.visualFocus ? 2 : 0
+            border.color: card.accent
+        }
+        contentItem: Item {
+            Kirigami.Icon {
+                anchors.centerIn: parent
+                width: 14
+                height: 14
+                source: headerBtn.iconSource || headerBtn.iconNameFallback
+                isMask: true
+                color: headerBtn.hovered || headerBtn.visualFocus ? card.n.cText : card.n.cDim
+            }
+        }
+    }
     ColumnLayout {
         id: column
         anchors.fill: parent
@@ -71,7 +128,7 @@ FocusScope {
         spacing: card.n.compactLayout ? 10 : 14
         RowLayout {
             Layout.fillWidth: true
-            spacing: 12
+            spacing: 8
             Text {
                 text: Qt.formatTime(card.now, Qt.locale().timeFormat(Locale.ShortFormat))
                 font.family: card.n.monoFont
@@ -95,36 +152,20 @@ FocusScope {
                 Controls.ToolTip.text: text
                 HoverHandler { id: micHover }
             }
-            Controls.AbstractButton {
+            HeaderIconButton {
+                id: settingsButton
+                objectName: "configureIslandButton"
+                iconNameFallback: "configure-symbolic"
+                Accessible.name: "Configure Virtual Notch"
+                tipText: "Configure Virtual Notch"
+                onClicked: if (card.n && card.n.openSettings) card.n.openSettings()
+            }
+            HeaderIconButton {
                 id: closeButton
                 objectName: "closeIslandButton"
-                implicitWidth: 32
-                implicitHeight: 32
-                hoverEnabled: true
-                Accessible.role: Accessible.Button
+                iconSource: Qt.resolvedUrl("icons/window-close-symbolic.svg")
                 Accessible.name: "Close Dynamic Island"
-                Controls.ToolTip.visible: hovered
-                Controls.ToolTip.delay: 500
-                Controls.ToolTip.text: "Close (Esc)"
-                background: Rectangle {
-                    radius: height / 2
-                    color: closeButton.down ? Qt.rgba(card.n.cText.r, card.n.cText.g, card.n.cText.b, 0.14)
-                           : closeButton.hovered || closeButton.visualFocus ? card.n.cRaised
-                           : card.n.cSurface
-                    Behavior on color { ColorAnimation { duration: card.n.motionFast; easing.type: Easing.OutCubic } }
-                    border.width: closeButton.visualFocus ? 2 : 0
-                    border.color: card.accent
-                }
-                contentItem: Item {
-                    Kirigami.Icon {
-                        anchors.centerIn: parent
-                        width: 14
-                        height: 14
-                        source: Qt.resolvedUrl("icons/window-close-symbolic.svg")
-                        isMask: true
-                        color: closeButton.hovered || closeButton.visualFocus ? card.n.cText : card.n.cDim
-                    }
-                }
+                tipText: "Close (Esc)"
                 onClicked: card.n.open = false
             }
         }

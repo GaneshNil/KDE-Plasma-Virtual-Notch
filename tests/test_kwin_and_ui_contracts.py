@@ -153,6 +153,8 @@ class TestQmlUiAndSchemaContracts(unittest.TestCase):
         """StatsCard, Island, TelemetryPanel, ControlsPanel, and MediaPanel meet remediated a11y contracts."""
         stats = self._read_ui("StatsCard.qml")
         self.assertIn("closeIslandButton", stats)
+        self.assertIn("configureIslandButton", stats)
+        self.assertIn("cardContextMenu", stats)
         self.assertIn("Accessible.PageTabList", stats)
         self.assertIn("Qt.Key_Tab", stats)
         self.assertIn("targetContentWidth", stats)
@@ -205,10 +207,43 @@ class TestQmlUiAndSchemaContracts(unittest.TestCase):
         self.assertIn("toggleCommand", names)
         self.assertIn("hover", names)
         self.assertIn("activeTab", names)
+        self.assertIn("themeMode", names)
+        self.assertIn("surfaceColor", names)
+        self.assertIn("textColor", names)
+        self.assertIn("wallpaperTransitionDurationMs", names)
 
         app_cfg = self._read_ui("configAppearance.qml")
         self.assertIn("inputEnabled: !systemAccentCheck.checked", app_cfg)
         self.assertIn("RegularExpressionValidator", app_cfg)
+        self.assertIn("cfg_themeMode", app_cfg)
+        self.assertIn("Match Applied Wallpaper", app_cfg)
+        self.assertIn("ColorDialog", app_cfg)
+        self.assertIn("cfg_wallpaperTransitionDurationMs", app_cfg)
+        self.assertIn("cfg_wallpaperTransition", app_cfg)
+
+        main_qml = self._read_ui("main.qml")
+        self.assertIn("wallpaperColors", main_qml)
+        self.assertIn("themeMode === \"wallpaper\"", main_qml)
+
+    def test_notification_markup_stripping_and_adaptive_banner(self):
+        """Notifications strip XML/HTML markup and adapt island banner size."""
+        notif = self._read_ui("modules/NotificationModule.qml")
+        self.assertIn("function plainText(raw)", notif)
+        self.assertIn("String.fromCodePoint", notif)
+        self.assertIn("notifyMod.plainText", notif)
+
+        queue = self._read_ui("components/EventQueue.qml")
+        self.assertIn("activeMeta", queue)
+        self.assertIn("function postEvent(moduleId, reason, priority, durationMs, accentColor, meta)", queue)
+
+        island = self._read_ui("Island.qml")
+        self.assertIn("isNotificationBanner", island)
+        self.assertIn("notifTargetWidth", island)
+        self.assertIn("notifBanner", island)
+
+        controls = self._read_ui("ControlsPanel.qml")
+        self.assertIn("wrapMode: command.wrap ? Text.Wrap : Text.NoWrap", controls)
+        self.assertIn("elide: command.wrap ? Text.ElideNone : Text.ElideRight", controls)
 
 
 if __name__ == "__main__":
