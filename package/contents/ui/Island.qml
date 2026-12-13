@@ -8,7 +8,7 @@ Item {
     id: island
     required property var n
     property alias cardContent: card
-    readonly property bool cardHovered: isExpanded && cardHover.hovered
+    readonly property bool cardHovered: isExpanded && (cardHover.hovered || card.menuOpen)
     Accessible.role: Accessible.Pane
     Accessible.name: "Dynamic Island" + (contextText ? ": " + contextText : "")
     readonly property bool isExpanded: n.open
@@ -17,6 +17,7 @@ Item {
     readonly property bool shouldHide: n.slideAwayEnabled && n.hidden && !isExpanded
     readonly property string mode: isActivity ? n.eventQueue.activeModuleId :
         n.micActive ? "microphone" : n.playing ? "media" : n.weatherOk && n.enableWeather ? "weather" : "idle"
+    readonly property bool isNotificationBanner: isActivity && mode === "notifications"
     readonly property var icons: ({
         media: "media-playback-start-symbolic", microphone: "audio-input-microphone-symbolic",
         volume: "audio-volume-high-symbolic", brightness: "display-brightness-symbolic",
@@ -24,6 +25,11 @@ Item {
         network: "network-wireless-symbolic", notifications: "mail-unread-symbolic",
         wallpaper: "preferences-desktop-wallpaper-symbolic"
     })
+    readonly property var activeMeta: (isActivity && n.eventQueue && n.eventQueue.activeMeta) ? n.eventQueue.activeMeta : null
+    readonly property string notifTitle: (activeMeta && activeMeta.title) ? activeMeta.title : contextText
+    readonly property string notifBody: (activeMeta && activeMeta.body) ? activeMeta.body : ""
+    readonly property string notifApp: (activeMeta && activeMeta.app && activeMeta.app !== notifTitle) ? activeMeta.app : ""
+    readonly property string notifStamp: (notifApp ? notifApp + " · " : "") + Qt.formatTime(clock.now, Qt.locale().timeFormat(Locale.ShortFormat))
     readonly property string contextText: isActivity ? n.eventQueue.activeReason :
         mode === "microphone" ? (n.micApps.join(", ") || "Microphone active") :
         mode === "media" ? (n.trackTitle || "Playing") :
@@ -31,12 +37,25 @@ Item {
     readonly property color accent: isActivity ? n.eventQueue.activeAccentColor :
         mode === "microphone" ? n.cMic : mode === "media" ? n.cPink : n.cAccent
     readonly property real screenLimit: Math.max(1, Screen.width - 2 * n.fillet - 8)
+    TextMetrics { id: notifTitleMetrics; font.pixelSize: 13; font.weight: Font.DemiBold; text: island.notifTitle }
+    TextMetrics { id: notifBodyMetrics; font.pixelSize: 12; text: island.notifBody }
+    TextMetrics { id: notifStampMetrics; font.family: island.n.monoFont; font.pixelSize: 11; text: island.notifStamp }
+    readonly property int notifTargetWidth: Math.min(screenLimit, Math.max(
+        Math.max(280, n.notchW + 100),
+        Math.min(Math.max(n.cardW + 100, 520), Math.ceil(Math.max(
+            notifTitleMetrics.width + notifStampMetrics.width + 92,
+            notifBodyMetrics.width + 76
+        )))
+    ))
     readonly property int panelWidth: Math.min(screenLimit, Math.max(300, n.cardW +
         [0, 32, 80, 128][card.currentCardIndex]))
-    readonly property int targetWidth: isExpanded ? panelWidth : Math.min(screenLimit,
-        contextText.length ? Math.max(n.notchW, Math.min(n.cardW, compact.implicitWidth + 32)) : n.notchW)
-    readonly property int targetHeight: isExpanded ? card.implicitHeight : n.notchH + (isActivity ? 8 : 0)
-    readonly property real corner: Math.min(isExpanded ? n.cardCornerRadius : n.notchCornerRadius, height / 2, width / 2)
+    readonly property int targetWidth: isExpanded ? panelWidth :
+        isNotificationBanner ? notifTargetWidth :
+        Math.min(screenLimit, contextText.length ? Math.max(n.notchW, Math.min(n.cardW, compact.implicitWidth + 32)) : n.notchW)
+    readonly property int targetHeight: isExpanded ? card.implicitHeight :
+        isNotificationBanner ? Math.max(n.notchH + 18, notifBanner.implicitHeight + 18) :
+        n.notchH + (isActivity ? 8 : 0)
+    readonly property real corner: Math.min(isExpanded ? n.cardCornerRadius : isNotificationBanner ? Math.min(n.cardCornerRadius, 22) : n.notchCornerRadius, height / 2, width / 2)
     property bool tabMorphActive: false
     onIsExpandedChanged: if (!isExpanded) tabMorphActive = false
     onWidthChanged: if (isExpanded && !tabMorphActive && width >= Math.min(panelWidth, 380)) tabMorphActive = true
@@ -89,7 +108,7 @@ Item {
             width: Math.min(implicitWidth, Math.max(1, parent.width - 32))
             spacing: 10
             visible: opacity > 0
-            opacity: island.isExpanded ? 0 : 1
+            opacity: (!island.isExpanded && !island.isNotificationBanner) ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: n.motionFast; easing.type: Easing.OutCubic } }
             Text {
                 text: Qt.formatTime(clock.now, Qt.locale().timeFormat(Locale.ShortFormat))
@@ -131,6 +150,67 @@ Item {
                 color: n.cText
                 font.pixelSize: 13
                 elide: Text.ElideRight
+            }
+        }
+        RowLayout {
+            id: notifBanner
+            anchors.centerIn: parent
+            width: Math.max(180, island.notifTargetWidth - 28)
+            spacing: 10
+            visible: opacity > 0
+            opacity: (!island.isExpanded && island.isNotificationBanner) ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: n.motionFast; easing.type: Easing.OutCubic } }
+            Rectangle {
+                Layout.preferredWidth: 30
+                Layout.preferredHeight: 30
+                Layout.alignment: island.notifBody.length > 0 ? Qt.AlignTop : Qt.AlignVCenter
+                radius: 15
+                color: Qt.rgba(island.accent.r, island.accent.g, island.accent.b, 0.16)
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 16; height: 16
+                    source: island.icons.notifications
+                    color: island.accent; isMask: true
+                }
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                spacing: 2
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: island.notifTitle
+                        textFormat: Text.PlainText
+                        color: n.cText
+                        font.pixelSize: 13
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        text: island.notifStamp
+                        textFormat: Text.PlainText
+                        color: n.cDim
+                        font.family: n.monoFont
+                        font.pixelSize: 11
+                    }
+                }
+                Text {
+                    visible: island.notifBody.length > 0
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: island.notifBody
+                    textFormat: Text.PlainText
+                    color: n.cDim
+                    font.pixelSize: 12
+                    lineHeight: 1.25
+                    wrapMode: Text.Wrap
+                    maximumLineCount: 3
+                    elide: Text.ElideRight
+                }
             }
         }
         StatsCard {

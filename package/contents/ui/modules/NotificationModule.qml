@@ -45,14 +45,41 @@ BaseModule {
     readonly property bool hasNotifications: count > 0
     property var notificationList: []
 
+    function plainText(raw) {
+        if (raw === null || raw === undefined) return "";
+        let text = String(raw);
+        if (!text) return "";
+        text = text.replace(/<\?[\s\S]*?\?>/g, " ");
+        text = text.replace(/<!--[\s\S]*?-->/g, " ");
+        text = text.replace(/<(?:br(?:\s[^>]*)?\/?|\/(?:p|div|li|tr|h[1-6]))>/gi, " ");
+        text = text.replace(/<\/?[A-Za-z][^>]*>/g, "");
+        const entities = {
+            amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " "
+        };
+        text = text.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, function(full, code) {
+            if (code.charAt(0) === "#") {
+                const isHex = code.charAt(1) === "x" || code.charAt(1) === "X";
+                const cp = parseInt(code.slice(isHex ? 2 : 1), isHex ? 16 : 10);
+                if (Number.isFinite(cp) && cp > 0 && cp <= 0x10FFFF) {
+                    return String.fromCodePoint(cp);
+                }
+                return full;
+            }
+            const key = code.toLowerCase();
+            return Object.prototype.hasOwnProperty.call(entities, key) ? entities[key] : full;
+        });
+        return text.replace(/\s+/g, " ").trim();
+    }
+
     function updateList() {
         var items = [];
         var maxItems = Math.min(notificationsModel.count, 6);
         for (var i = 0; i < maxItems; i++) {
             var idx = notificationsModel.index(i, 0);
-            var summary = notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole) || "Notification";
-            var body = notificationsModel.data(idx, NotificationManager.Notifications.BodyRole) || "";
-            var app = notificationsModel.data(idx, NotificationManager.Notifications.ApplicationNameRole) || "System";
+            var app = plainText(notificationsModel.data(idx, NotificationManager.Notifications.ApplicationNameRole)) || "System";
+            var summary = plainText(notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole)) || app || "Notification";
+            var body = plainText(notificationsModel.data(idx, NotificationManager.Notifications.BodyRole));
+            if (body === summary) body = "";
             items.push({ row: i, summary: summary, body: body, app: app,
                 actionable: !!notificationsModel.data(idx, NotificationManager.Notifications.HasDefaultActionRole),
                 closable: !!notificationsModel.data(idx, NotificationManager.Notifications.ClosableRole) });
@@ -67,10 +94,16 @@ BaseModule {
             notifyMod.updateList();
             if (!notifyMod.moduleEnabled || !host || !host.eventQueue) return;
             var idx = notificationsModel.index(first, 0);
-            var summary = notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole) || "Notification";
-            var body = notificationsModel.data(idx, NotificationManager.Notifications.BodyRole) || "";
-            var text = summary + (body ? ": " + body : "");
-            host.eventQueue.postEvent("notifications", text, 3, 4500, notifyMod.preferredAccentColor);
+            var app = notifyMod.plainText(notificationsModel.data(idx, NotificationManager.Notifications.ApplicationNameRole)) || "System";
+            var summary = notifyMod.plainText(notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole)) || app || "Notification";
+            var body = notifyMod.plainText(notificationsModel.data(idx, NotificationManager.Notifications.BodyRole));
+            if (body === summary) body = "";
+            var text = summary + (body ? " — " + body : "");
+            host.eventQueue.postEvent("notifications", text, 3, 5500, notifyMod.preferredAccentColor, {
+                title: summary,
+                body: body,
+                app: app
+            });
         }
         function onRowsRemoved(parent, first, last) {
             notifyMod.updateList();

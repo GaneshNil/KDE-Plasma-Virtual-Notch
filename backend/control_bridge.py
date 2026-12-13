@@ -425,15 +425,53 @@ def get_wallpapers(config):
     ]
 
 
+def _desktop_subprocess_env():
+    """Return environment with desktop display vars and common user bin dirs for Plasma tools."""
+    env = os.environ.copy()
+    home = os.path.expanduser("~")
+    path_parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
+    for bin_dir in (os.path.join(home, ".local", "bin"), os.path.join(home, ".cargo", "bin")):
+        if os.path.isdir(bin_dir) and bin_dir not in path_parts:
+            path_parts.insert(0, bin_dir)
+    env["PATH"] = os.pathsep.join(path_parts)
+
+    if not env.get("WAYLAND_DISPLAY"):
+        xdg_rt = env.get("XDG_RUNTIME_DIR", "")
+        if xdg_rt and os.path.isdir(xdg_rt):
+            try:
+                for entry in sorted(os.listdir(xdg_rt)):
+                    if entry.startswith("wayland-") and not entry.endswith(".lock"):
+                        env["WAYLAND_DISPLAY"] = entry
+                        break
+            except OSError:
+                pass
+    if env.get("WAYLAND_DISPLAY") and not env.get("QT_QPA_PLATFORM"):
+        env["QT_QPA_PLATFORM"] = "wayland"
+    if not env.get("DISPLAY") and os.path.isdir("/tmp/.X11-unix"):
+        try:
+            for entry in sorted(os.listdir("/tmp/.X11-unix")):
+                if entry.startswith("X") and entry[1:].isdigit():
+                    env["DISPLAY"] = f":{entry[1:]}"
+                    break
+        except OSError:
+            pass
+    return env
+
+
 def get_current_wallpaper(config):
     try:
         if os.path.isfile(config.plasma_config):
             with open(config.plasma_config, "r", encoding="utf-8", errors="ignore") as fp:
                 for line in fp:
-                    if line.startswith("Image=file://"):
+                    if line.startswith("Image="):
                         raw_uri = line.strip().split("Image=", 1)[1]
-                        parsed_path = urllib.parse.unquote(raw_uri.replace("file://", ""))
-                        return parsed_path
+                        if not raw_uri:
+                            continue
+                        if raw_uri.startswith("file://"):
+                            raw_uri = raw_uri[7:]
+                        parsed_path = urllib.parse.unquote(raw_uri)
+                        if parsed_path:
+                            return parsed_path
     except Exception as e:
         logger.debug(f"Could not read current wallpaper from config: {e}")
     return ""
@@ -462,26 +500,40 @@ def set_wallpaper_image(image_path, config):
         if not os.path.isfile(canonical_target):
             return {"ok": False, "error": "file_not_found"}, 404
 
-        if not os.path.isfile(config.set_wallpaper_script):
-            apply_bin = shutil.which("plasma-apply-wallpaperimage") or "/usr/bin/plasma-apply-wallpaperimage"
-            if os.path.isfile(apply_bin):
-                res = subprocess.run([apply_bin, canonical_target], timeout=10, capture_output=True, text=True)
-                if res.returncode == 0:
-                    return {"ok": True, "path": canonical_target, "method": "plasma-apply-wallpaperimage"}, 200
-                return {"ok": False, "error": f"plasma_apply_failed: {res.stderr.strip()}"}, 500
-            return {"ok": False, "error": "wallpaper_script_unavailable"}, 503
+        sub_env = _desktop_subprocess_env()
+        apply_bin = shutil.which("plasma-apply-wallpaperimage", path=sub_env.get("PATH")) or "/usr/bin/plasma-apply-wallpaperimage"
+        has_apply_bin = os.path.isfile(apply_bin)
 
-        proc = subprocess.run(
-            ["/usr/bin/bash", config.set_wallpaper_script, canonical_target],
-            timeout=15,
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode == 0:
+        if os.path.isfile(config.set_wallpaper_script):
+            proc = subprocess.run(
+                ["/usr/bin/bash", config.set_wallpaper_script, canonical_target],
+                timeout=15,
+                capture_output=True,
+                text=True,
+                env=sub_env,
+            )
+            if proc.returncode != 0:
+                logger.warning(f"Wallpaper hook script failed (code {proc.returncode}): {proc.stderr.strip()}")
+                if not has_apply_bin:
+                    return {"ok": False, "error": "script_execution_failed"}, 500
+            if has_apply_bin:
+                # Guarantee Plasma 6 updates even when custom hooks use desktops() which can be empty on Plasma 6.8+
+                res = subprocess.run([apply_bin, canonical_target], timeout=10, capture_output=True, text=True, env=sub_env)
+                if res.returncode != 0:
+                    if proc.returncode == 0:
+                        logger.warning(f"plasma-apply-wallpaperimage exited {res.returncode}: {res.stderr.strip()}")
+                    else:
+                        return {"ok": False, "error": f"plasma_apply_failed: {res.stderr.strip()}"}, 500
             logger.info(f"Wallpaper successfully set to {canonical_target}")
             return {"ok": True, "path": canonical_target}, 200
-        logger.error(f"Wallpaper script failed (code {proc.returncode}): {proc.stderr.strip()}")
-        return {"ok": False, "error": "script_execution_failed"}, 500
+
+        if has_apply_bin:
+            res = subprocess.run([apply_bin, canonical_target], timeout=10, capture_output=True, text=True, env=sub_env)
+            if res.returncode == 0:
+                logger.info(f"Wallpaper successfully set to {canonical_target}")
+                return {"ok": True, "path": canonical_target, "method": "plasma-apply-wallpaperimage"}, 200
+            return {"ok": False, "error": f"plasma_apply_failed: {res.stderr.strip()}"}, 500
+        return {"ok": False, "error": "wallpaper_script_unavailable"}, 503
 
     except subprocess.TimeoutExpired:
         logger.error("Wallpaper application timed out after 15s")
