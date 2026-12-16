@@ -1,0 +1,95 @@
+name: Build release candidate artifacts
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Build and inspect native archives
+        run: |
+          scripts/build-native.sh
+          python3 scripts/validate.py --archives dist
+          (cd dist && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: native-kde
+          path: dist/
+          if-no-files-found: error
+
+  fedora:
+    needs: native
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - run: dnf install -y git rpm-build systemd-rpm-macros tar gzip
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: native-kde
+          path: dist
+      - name: Build Fedora RPM
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          top=$(mktemp -d)
+          mkdir -p "$top/SOURCES" "$top/tmp" artifacts
+          cp dist/virtualnotch-*.tar.gz "$top/SOURCES/"
+          rpmbuild -bb --define "_topdir $top" --define "_tmppath $top/tmp" packaging/fedora/virtualnotch.spec
+          cp "$top"/RPMS/noarch/*.rpm artifacts/
+          (cd artifacts && rpm -K --nosignature ./*.rpm && sha256sum ./*.rpm > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: fedora-rpm
+          path: artifacts/
+          if-no-files-found: error
+
+  debian:
+    needs: native
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - run: apt-get update && apt-get install -y --no-install-recommends git ca-certificates
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Build Debian package
+        run: |
+          export SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
+          packaging/debian/build.sh artifacts
+          (cd artifacts && dpkg-deb --info ./*.deb && dpkg-deb --contents ./*.deb && sha256sum ./*.deb > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: debian-deb
+          path: artifacts/
+          if-no-files-found: error
+
+  arch:
+    needs: native
+    runs-on: ubuntu-24.04
+    container: archlinux:base-devel
+    steps:
+      - run: pacman -Syu --noconfirm --needed git python plasma-workspace kwin libplasma qt6-declarative layer-shell-qt kirigami
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: native-kde
+          path: dist
+      - name: Build Arch package
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS)
+          stage=$(mktemp -d)
+          packaging/arch/prepare.sh dist/virtualnotch-*.tar.gz "$stage"
+          chown -R nobody:nobody "$stage"
+          epoch=$(git log -1 --format=%ct)
+          (cd "$stage" && runuser -u nobody -- env HOME="$stage" SOURCE_DATE_EPOCH="$epoch" makepkg --noconfirm)
+          mkdir -p artifacts
+          cp "$stage"/*.pkg.tar.zst "$stage/PKGBUILD" artifacts/
+          (cd artifacts && pacman -Qlp ./*.pkg.tar.zst && sha256sum ./*.pkg.tar.zst PKGBUILD > SHA256SUMS)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: arch-package
+          path: artifacts/
+          if-no-files-found: error
