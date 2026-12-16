@@ -1,5 +1,11 @@
 # 6. UI/UX Design & Interaction Specification
 
+This historical design specification records interaction and styling goals.
+The recovered source has three settings pages and four dashboard tabs
+(Stats, Media, Controls and Wallpapers), plus adaptive wallpaper colors and
+a reduced-motion mode. Use the running build to verify precise dimensions
+and available interactions.
+
 ## 1. Aesthetic Identity & Token Continuity
 - **Notch Baseline:** Deep dark surface (`#000000` or `#0a0a10` in dark themes), matching hardware webcam cutouts.
 - **Silhouette Geometry:** Continuous parametric curve (`QtQuick.Shapes` `ShapePath`) with top concave fillets (radius: 10px default, configurable) transitioning smoothly to rounded bottom corners.
@@ -31,7 +37,7 @@
   - Performance Grid: CPU, GPU, RAM, NVMe SSD, Fan RPM with responsive color-coded health meters.
 
 ### State 3: Activity / Notification State (Dynamic Island Pulse)
-- **Trigger:** Ephemeral system event (e.g. microphone stream opened, new music track started, notification received, USB device plugged in).
+- **Trigger:** Ephemeral system event (e.g. microphone stream opened, new music track started, notification received).
 - **Dimensions:** Morphing pill (width adapts smoothly to content, e.g. 320px × 40px).
 - **Duration:** Configurable timeout (default 3.5 seconds) with graceful ease-in/ease-out spring animation before collapsing back to compact state.
 

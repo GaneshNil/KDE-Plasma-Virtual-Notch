@@ -1,5 +1,7 @@
 # 9. Implementation Roadmap
 
+Historical development roadmap recorded during the original modular port. It describes the goals of that phase.
+
 ```mermaid
 flowchart LR
     P1[Phase 1: Research & Audit] --> P2[Phase 2: Foundation & Branch]
@@ -23,7 +25,7 @@ flowchart LR
 
 ### Phase 2: Foundation & Project Structuring
 - [ ] Establish development branch `feature/modular-dynamic-island`.
-- [ ] Create timestamped backup of user Plasma and KWin configs.
+- [ ] Back up project-owned state privately before deployment.
 - [ ] Create modular folder structure (`package/contents/ui/modules/`, `package/contents/ui/components/`).
 - [ ] Establish `BaseModule.qml` contract.
 - [ ] Implement enhanced `main.xml` configuration schema with individual module flags.

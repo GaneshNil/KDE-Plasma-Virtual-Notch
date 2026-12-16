@@ -1,6 +1,6 @@
 [Unit]
 Description=KDE Dynamic Island Control Bridge
-Documentation=https://github.com/GaneshNil/plasma-virtual-notch
+Documentation=https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch
 PartOf=graphical-session.target
 After=graphical-session.target plasma-workspace-wayland.target plasma-workspace.target
 StartLimitIntervalSec=0

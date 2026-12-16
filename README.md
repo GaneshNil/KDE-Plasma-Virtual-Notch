@@ -141,7 +141,6 @@ Individual operations depend on the installed KDE services, permissions and hard
 - Weather condition icons.
 - Configurable city.
 - Open-Meteo integration without an API key.
-- CPU temperature fallback when weather is not configured.
 
 ## Installation
 
@@ -151,7 +150,7 @@ Individual operations depend on the installed KDE services, permissions and hard
 |---|---|
 | Desktop environment | KDE Plasma 6 |
 | Display server | Wayland |
-| Qt | Qt 6.7 or newer, as documented by the project |
+| Qt | Qt 6 matching your Plasma build. The minimum verified combination is pending. |
 | Backend | Python 3 |
 | Service manager | `systemd` user services |
 | Hardware controls | `python3-dbus` and supported system services |
@@ -174,12 +173,11 @@ Package names may vary between Linux distributions.
 ### Step 1 — Clone the repository
 
 ```bash
-git clone https://github.com/GaneshNil/plasma-virtual-notch.git
-cd plasma-virtual-notch
-./install.sh
+git clone https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch.git
+cd KDE-Plasma-Virtual-Notch
 ```
 
-Or run Steps 2 and 3 below to verify your Wayland session before installing.
+Check your session before running the installer.
 
 ### Step 2 — Verify your desktop session
 
@@ -372,7 +370,6 @@ Available configuration options include:
 - Network.
 - Bluetooth.
 - Battery.
-- USB.
 - Clipboard.
 - Weather.
 
@@ -530,10 +527,9 @@ Review the script if you need to preserve existing widget preferences.
 | Deployment | Improved installation preflight, service management and rollback mechanisms |
 | Documentation | Expanded project documentation and visual demonstration assets |
 
-Permanent history and upstream comparison links:
-
-- [Compare fork `main` against upstream `wnibraj:main`](https://github.com/wnibraj/plasma-virtual-notch/compare/main...GaneshNil:plasma-virtual-notch:main)
-- Milestone commits: [`94675ad`](https://github.com/GaneshNil/plasma-virtual-notch/commit/94675ad) (Adaptive Liquid redesign & tests), [`54da2a2`](https://github.com/GaneshNil/plasma-virtual-notch/commit/54da2a2) (hover/Docker/morph fixes), [`f915e6e`](https://github.com/GaneshNil/plasma-virtual-notch/commit/f915e6e) (Stats layout), [`abcf224`](https://github.com/GaneshNil/plasma-virtual-notch/commit/abcf224) (README screenshots)
+The recovered history retains the original upstream commits. Contributor commits
+record their original fork revisions in `Original-fork-commit` trailers.
+See [source provenance](docs/phase1/REPOSITORY_AUDIT.md#source-provenance).
 
 These contributions build on the original project and do not replace the original author's attribution.
 
@@ -615,6 +611,6 @@ Original copyright and license notices remain applicable to the respective contr
 
 <p align="center">
   <a href="https://github.com/wnibraj/plasma-virtual-notch">Original Project</a> •
-  <a href="https://github.com/GaneshNil/plasma-virtual-notch">Extended Project</a> •
+  <a href="https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch">Extended Project</a> •
   <a href="https://github.com/GaneshNil">Contributor Profile</a>
 </p>

@@ -1,5 +1,10 @@
 # 4. Feature Implementation Matrix
 
+This table records the original design goals. The recovered source has native
+settings, four dashboard pages and the corresponding modules in
+`package/contents/ui/modules/`. USB is a reserved configuration key without a
+device provider. Clipboard is opt-in and uses the Python bridge and Klipper.
+
 | Module / Feature | Original Repo Status | Target Architecture | Implementation Strategy | Dependencies |
 | :--- | :--- | :--- | :--- | :--- |
 | **Clock & Calendar** | Present (text clock) | **Enhanced Modular** | Shows time in compact mode; date and time in expanded card. | `QtQuick` |
@@ -12,7 +17,7 @@
 | **Bluetooth** | Absent | **New Module** | Adapter state, connected device name & battery. | `org.kde.bluezqt` |
 | **Audio Controls** | Absent (volume display) | **New Module** | Master volume slider, mute toggle, default sink name. | `org.kde.plasma.private.volume` |
 | **Battery & Power** | Present (sensor only) | **Dedicated Power Module** | Charging status, time remaining, power profile. | `org.kde.plasma.private.battery` |
-| **USB Device Alert** | Absent | **New Activity Module** | Toast notification on USB insert/eject without mount hooks. | `Solid` / D-Bus signal |
-| **Clipboard History** | Absent | **Safe Module (Opt-in)** | Most recent text item with privacy mask/toggle. | `org.kde.plasma.private.clipboard` |
+| **USB Device Alert** | Absent | **Planned** | Device provider not implemented. | `Solid` / D-Bus signal |
+| **Clipboard History** | Absent | **Safe Module (Opt-in)** | Most recent text item with privacy mask/toggle. | Klipper D-Bus via the control bridge |
 | **Graphical Settings** | Absent (cli/xml only) | **Full KCM Configuration UI** | KDE Config tab pages for Appearance, Modules, Behaviors. | `package/contents/ui/config*.qml` |
 

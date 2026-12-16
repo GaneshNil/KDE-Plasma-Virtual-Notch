@@ -1,5 +1,11 @@
 # 5. Modular System Architecture
 
+This is the original architecture proposal. In the recovered 2.0 source,
+`main.qml` hosts the applet and overlay, `Island.qml` renders its three visual
+states, and `StatsCard.qml` loads the selected dashboard page. The KWin helper
+signals hover changes through Plasma scripting. The Python user service
+provides authenticated loopback access to platform controls and wallpapers.
+
 ```mermaid
 flowchart TD
     subgraph KWin_and_Compositor ["KWin & Wayland Compositor"]

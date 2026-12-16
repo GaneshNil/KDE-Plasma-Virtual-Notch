@@ -16,14 +16,14 @@
 | **Plasma Applet Instance** | D-Bus evaluateScript instance query | **PASS** | Exactly 1 active instance registered in desktop containment |
 | **Click-Through Behavior** | Wayland LayerShell flags audit | **PASS** | `Qt.WindowTransparentForInput` intact; tabs under notch clickable |
 | **State Transitions** | D-Bus level 0 -> 3 -> 0 simulation | **PASS** | Compact -> Expanded Card -> Compact morphing smoothly |
-| **Configuration Persistence** | `readConfig('weatherCity')` | **PASS** | Retained user configuration (`Pune`) with zero loss |
+| **Configuration Persistence** | `readConfig('weatherCity')` | **PASS** | Observed the configured value after the test |
 | **System Tray Integrity** | Inspection of active panel containments | **PASS** | KDE System Tray and plasma services operate unaffected |
 
 ---
 
 ## 2. Resource & Performance Measurements
 
-Measurements performed live on Fedora 45 (Intel Core Ultra 5 225H / 16 GiB RAM):
+Measurements recorded on the original Fedora test system. These were separate from later release measurements:
 
 - **Idle Compact Mode Footprint:**
   - `plasmashell` RSS: ~537 MiB (baseline desktop shell footprint with all panels/widgets).
@@ -38,10 +38,10 @@ Measurements performed live on Fedora 45 (Intel Core Ultra 5 225H / 16 GiB RAM):
 
 ---
 
-## 3. Safety & Rollback Verification
-- Created full backups in `backups/`:
-  - `plasma-org.kde.plasma.desktop-appletsrc.bak-1794563406`
-  - `kwinrc.bak-1794563406`
-- System directories (`/boot`, EFI, root configs) were left 100% untouched.
-- Rollback can be performed at any time with `./uninstall.sh`.
+## 3. Historical recovery observations
 
+The original test kept a private backup before registration. The package,
+configuration change and reload tests in this report cover one session.
+The click-through check was a flag inspection, and state changes were simulated
+using D-Bus. Complete lifecycle recovery and equivalent before-and-after
+performance measurements require new testing.
