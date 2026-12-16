@@ -30,7 +30,7 @@ class TestInstallAndRollback(unittest.TestCase):
         self.tmpdir = tempfile.TemporaryDirectory()
         self.bin_dir = os.path.join(self.tmpdir.name, "bin")
         self.home_dir = os.path.join(self.tmpdir.name, "home")
-        self.data_home = os.path.join(self.tmpdir.name, "custom_data")
+        self.data_home = os.path.join(self.tmpdir.name, "custom data")
         self.config_home = os.path.join(self.tmpdir.name, "custom_config")
         self.state_home = os.path.join(self.tmpdir.name, "custom_state")
         self.runtime_dir = os.path.join(self.tmpdir.name, "custom_runtime")
@@ -82,10 +82,10 @@ esac
             os.path.join(self.bin_dir, "busctl"),
             """#!/usr/bin/env bash
 if [[ "$*" == *"evaluateScript"* ]]; then
-    if [[ "$*" == *"WIDGETS_ARE_UNLOCKED"* ]]; then
-        echo 's "WIDGETS_ARE_UNLOCKED"'
+    if [[ "$*" == *"var saved = []"* ]]; then
+        echo '{"type":"s","data":["[]"]}'
     else
-        echo 's "CONFIG_OK 1"'
+        echo '{"type":"s","data":["0"]}'
     fi
 elif [[ "$*" == *"isScriptLoaded"* ]]; then
     echo 'b true'
@@ -117,7 +117,7 @@ exit 0
 
         class _HealthHandler(BaseHTTPRequestHandler):
             def do_GET(self):
-                body = json.dumps({"status": "healthy"}).encode("utf-8")
+                body = json.dumps({"status": "healthy", "version": "2.0.0"}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))
@@ -133,7 +133,7 @@ exit 0
         srv_thread.start()
 
         try:
-            env = {**self._env(), "VIRTUALNOTCH_BRIDGE_PORT": str(port)}
+            env = {**self._env(), "VIRTUALNOTCH_TEST_BRIDGE_PORT": str(port)}
             res = subprocess.run(
                 ["bash", os.path.join(REPO_ROOT, "install.sh")],
                 env=env,
@@ -146,7 +146,7 @@ exit 0
             self.assertTrue(os.path.isfile(unit_file))
             with open(unit_file, "r", encoding="utf-8") as fp:
                 unit_text = fp.read()
-            expected_exec = f"ExecStart={self.data_home}/virtualnotch/control_bridge.py --daemon"
+            expected_exec = f'ExecStart="{self.data_home}/virtualnotch/control_bridge.py" --daemon'
             self.assertIn(expected_exec, unit_text)
 
             after_bridge = open(os.path.join(REPO_ROOT, "backend", "control_bridge.py"), "rb").read()
@@ -166,6 +166,8 @@ exit 0
         os.makedirs(prev_bin_dir, exist_ok=True)
         os.makedirs(prev_unit_dir, exist_ok=True)
         os.makedirs(prev_plasmoid, exist_ok=True)
+        with open(os.path.join(prev_plasmoid, "metadata.json"), "w", encoding="utf-8") as fp:
+            json.dump({"KPlugin": {"Id": "io.github.wnibraj.virtualnotch"}}, fp)
 
         with open(os.path.join(prev_bin_dir, "control_bridge.py"), "w", encoding="utf-8") as fp:
             fp.write("# PREVIOUS_BRIDGE_SENTINEL\n")
@@ -190,8 +192,8 @@ exit 0
             self.assertIn("/previous/sentinel", fp.read())
         self.assertTrue(os.path.isfile(os.path.join(prev_plasmoid, "sentinel.txt")))
 
-    def test_uninstall_is_idempotent_and_cleans_all_owned_dirs(self):
-        """Running uninstall.sh twice succeeds and removes all owned token/runtime/state/config/data dirs (VN-06)."""
+    def test_uninstall_preserves_preferences_and_purge_removes_only_owned_paths(self):
+        """Uninstall preserves preferences by default and repeated purge is safe."""
         owned_dirs = [
             os.path.join(self.runtime_dir, "virtualnotch"),
             os.path.join(self.state_home, "virtualnotch"),
@@ -203,9 +205,19 @@ exit 0
             with open(os.path.join(d, "bridge.token"), "w", encoding="utf-8") as fp:
                 fp.write("secret-token")
 
+        prefs = os.path.join(self.state_home, "virtualnotch", "preferences.json")
+        with open(prefs, "w", encoding="utf-8") as fp:
+            fp.write("[]")
+        unrelated = os.path.join(self.config_home, "unrelated")
+        with open(unrelated, "w", encoding="utf-8") as fp:
+            fp.write("keep")
+        uninstall = ["bash", os.path.join(REPO_ROOT, "uninstall.sh")]
+        res = subprocess.run(uninstall, env=self._env(), capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertTrue(os.path.isfile(prefs))
         for _ in range(2):
             res = subprocess.run(
-                ["bash", os.path.join(REPO_ROOT, "uninstall.sh")],
+                [*uninstall, "--purge"],
                 env=self._env(),
                 capture_output=True,
                 text=True,
@@ -214,6 +226,17 @@ exit 0
 
         for d in owned_dirs:
             self.assertFalse(os.path.exists(d), f"Expected {d} to be removed")
+        self.assertTrue(os.path.isfile(unrelated))
+
+    def test_dry_run_never_creates_transaction_files(self):
+        before = os.listdir(self.state_home)
+        result = subprocess.run(
+            ["bash", os.path.join(REPO_ROOT, "install.sh"), "--dry-run"],
+            env=self._env(), capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(before, os.listdir(self.state_home))
+        self.assertEqual(os.listdir(self.data_home), [])
 
 
 if __name__ == "__main__":

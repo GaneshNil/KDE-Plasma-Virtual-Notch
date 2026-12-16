@@ -563,7 +563,7 @@ PlasmoidItem {
 
     Loader {
         id: overlayLoader
-        active: Qt.platform.pluginName.indexOf("wayland") === 0
+        active: Plasmoid.configuration.overlayEnabled !== false && Qt.platform.pluginName.indexOf("wayland") === 0
         Component.onCompleted: setSource(Qt.resolvedUrl("platform/WaylandOverlay.qml"), { host: root })
     }
 
