@@ -1,0 +1,12 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: KDE Plasma Virtual Notch
+Source: https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch
+
+Files: *
+Copyright: Virtual Notch contributors, including wnibraj and GaneshNil
+License: GPL-2.0-or-later
+ This package is distributed under the GNU General Public License, version 2
+ or, at your option, any later version.
+ .
+ On Debian systems the full GPL version 2 text is available at
+ /usr/share/common-licenses/GPL-2. See LICENSE in the upstream source.

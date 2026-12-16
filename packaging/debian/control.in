@@ -1,0 +1,16 @@
+Package: virtualnotch
+Version: @VERSION@-1
+Section: kde
+Priority: optional
+Architecture: all
+Maintainer: Virtual Notch maintainers <247233988+GaneshNil@users.noreply.github.com>
+Depends: python3 (>= 3.10), plasma-workspace (>= 6.3), kwin-wayland | kwin, qml6-module-org-kde-layershell, qml6-module-org-kde-kirigami, qml6-module-qtquick-controls, qml6-module-qtquick-effects, qml6-module-qtquick-shapes
+Recommends: python3-dbus, plasma-pa, plasma-nm, ksystemstats
+Homepage: https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch
+Description: Dynamic Island overlay for KDE Plasma Wayland
+ Virtual Notch provides a click-through top-edge overlay with a clock and
+ expandable dashboard. Optional providers add media, notifications, system
+ telemetry and hardware controls.
+ .
+ The package includes a Plasma applet, KWin hover helper and optional
+ systemd user service. Desktop activation is performed by the user.
