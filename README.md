@@ -386,7 +386,7 @@ See the [recovery guide](docs/installation.md#disable-recover-or-uninstall).
 
 ## Compatibility and limitations
 
-The strongest desktop evidence covers Plasma 6.8.4 on isolated Wayland.
+Isolated Wayland verification covers Plasma 6.8.4 on Fedora and a native graphics smoke test on Plasma 6.6.7 on Ubuntu.
 Host hardware, compositor features and optional modules determine which
 controls are available. Use the
 [compatibility and dependency matrix](docs/compatibility.md) and

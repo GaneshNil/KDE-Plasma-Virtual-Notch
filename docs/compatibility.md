@@ -8,14 +8,14 @@ only. See [Wayland results](verification/wayland.md) and
 | Environment | Status | Evidence |
 | --- | --- | --- |
 | Fedora 45, Plasma/KWin 6.8.4, Qt 6.12.1, Wayland | Verified in an isolated desktop | Native package lifecycle and single- and dual-output overlay tests. Physical graphics and input were not tested. |
-| Plasma 6.6 LTS, Wayland | Planned release target | See the release verification report for the outcome of the 6.6 test attempt. |
+| Ubuntu 26.04, Plasma/KWin 6.6.7 LTS, Qt 6.10.2, Wayland | Verified native graphics smoke test | Native archives registered, the helper loaded, and compact and Controls surfaces mapped. The full DEB lifecycle and physical input were not tested. |
 | Plasma 6.7 and future Plasma 6, Wayland | Not tested | The applet probes imports and session capabilities. |
 | Plasma 6.0–6.5 | Unsupported by this candidate | An older LayerShellQt property is guarded, but matching the imports and proving the complete interaction contract still require verification. |
 | Plasma 5.27 LTS | Planned feasibility study | Requires a separate Qt 5/KF5 applet and KWin work. |
 | X11 Plasma | Unsupported overlay | A fallback settings icon is available if the applet is loaded without a supported Wayland overlay. Plasma 6.8 has no native X11 session. |
-| Debian trixie | Package tools and dependency resolver tested | Built and inspected the DEB. Its KDE desktop was not tested. |
+| Debian trixie | Package tools and dependency resolver tested | Built and inspected the DEB. The final DEB requires Plasma 6.6 or later. Its KDE desktop was not tested. |
 | Arch Linux | Package lifecycle verified | `makepkg` and Pacman tests in the Arch image. Its KDE desktop was not tested. |
-| Kubuntu, KDE neon, Kinoite, EndeavourOS, Manjaro and openSUSE | Not tested as complete installations | Package-manager or build family alone does not establish desktop behavior. |
+| Full Kubuntu installation, KDE neon, Kinoite, EndeavourOS, Manjaro and openSUSE | Not tested as complete installations | Package-manager or build family alone does not establish desktop behavior. |
 
 ## Dependency classes
 
