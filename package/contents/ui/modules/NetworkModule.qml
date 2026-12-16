@@ -37,6 +37,25 @@ BaseModule {
     readonly property bool isConnected: ssid !== "" || (connIcon.connectionIcon !== "" && !connIcon.connectionIcon.includes("disconnected") && !connIcon.connectionIcon.includes("unavailable"))
     readonly property bool wifiEnabled: enabledConnections.wirelessEnabled
 
+    readonly property Component networks: Component { PlasmaNM.NetworkModel {} }
+    readonly property int activated: PlasmaNM.Enums.Activated
+    readonly property int deactivated: PlasmaNM.Enums.Deactivated
+
+    function visibleNetwork(model) {
+        return wifiEnabled && model.Type === PlasmaNM.Enums.Wireless &&
+            model.ItemType !== PlasmaNM.NetworkModelItem.UnavailableConnection && !model.Duplicate;
+    }
+
+    function requiresPassword(model) {
+        return [PlasmaNM.Enums.StaticWep, PlasmaNM.Enums.WpaPsk,
+                PlasmaNM.Enums.Wpa2Psk, PlasmaNM.Enums.SAE].includes(model.SecurityType);
+    }
+
+    function canConnectInline(model) {
+        return !!model.Uuid || requiresPassword(model) ||
+            model.SecurityType === PlasmaNM.Enums.NoneSecurity || model.SecurityType === PlasmaNM.Enums.OWE;
+    }
+
     function toggleWifi() {
         // PlasmaNM.Handler.enableWireless is the official KDE Plasma 6 toggle API
         handler.enableWireless(!enabledConnections.wirelessEnabled);

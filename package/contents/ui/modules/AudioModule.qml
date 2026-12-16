@@ -12,6 +12,9 @@ BaseModule {
     priority: 2
     preferredAccentColor: host ? host.cAccent : "#c77dff"
 
+    readonly property Component outputs: Component { Vol.SinkModel {} }
+    readonly property Component inputs: Component { Vol.SourceModel {} }
+
     readonly property var preferredSink: Vol.PreferredDevice.sink
     readonly property var preferredSource: Vol.PreferredDevice.source
 

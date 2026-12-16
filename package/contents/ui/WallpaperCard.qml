@@ -191,7 +191,7 @@ ColumnLayout {
             placeholderText: "Find a wallpaper"
             Accessible.name: placeholderText
             text: panel.bridge ? panel.bridge.wallpaperSearch : ""
-            onTextEdited: panel.bridge.wallpaperSearch = text
+            onTextEdited: if (panel.bridge) panel.bridge.wallpaperSearch = text
         }
         IslandCombo {
             id: filter
@@ -207,7 +207,7 @@ ColumnLayout {
             enabled: panel.online
             onClicked: {
                 panel.browsing = !panel.browsing
-                if (panel.browsing) panel.bridge.listDirs(panel.bridge.wallpaperDir || "~")
+                if (panel.browsing && panel.bridge) panel.bridge.listDirs(panel.bridge.wallpaperDir || "~")
             }
         }
     }
@@ -233,7 +233,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: panel.bridge ? panel.bridge.dirBrowserPath : ""
                 Accessible.name: "Folder path"
-                onAccepted: panel.bridge.listDirs(text)
+                onAccepted: panel.bridge?.listDirs(text)
             }
             IslandButton {
                 text: "Use folder"

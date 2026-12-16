@@ -74,6 +74,7 @@ Kirigami.FormLayout {
         spacing: Kirigami.Units.smallSpacing
 
         QQC2.AbstractButton {
+            id: colorButton
             implicitWidth: 28
             implicitHeight: 28
             enabled: hexRow.inputEnabled
@@ -89,8 +90,8 @@ Kirigami.FormLayout {
             contentItem: Rectangle {
                 radius: 6
                 color: hexRow.effectiveColor
-                border.width: parent.hovered ? 2 : 1
-                border.color: parent.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
+                border.width: colorButton.hovered ? 2 : 1
+                border.color: colorButton.hovered ? Kirigami.Theme.highlightColor : Kirigami.Theme.disabledTextColor
                 opacity: hexRow.inputEnabled ? 1.0 : 0.45
             }
             Dialogs.ColorDialog {

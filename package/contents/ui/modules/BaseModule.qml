@@ -23,6 +23,10 @@ Item {
         }
     }
 
+    Component.onDestruction: {
+        if (host && host.eventQueue && moduleId) host.eventQueue.clearModuleEvents(moduleId);
+    }
+
     // Event priority: 0 = Ambient/Low, 1 = Normal/Info, 2 = Medium/Transient, 3 = High/Urgent
     property int priority: 0
 

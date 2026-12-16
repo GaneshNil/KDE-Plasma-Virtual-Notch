@@ -12,6 +12,7 @@ import org.kde.plasma.plasma5support as Plasma5Support
  */
 QtObject {
     id: bridge
+    required property var host
 
     readonly property string apiBase: "http://127.0.0.1:19842"
 
@@ -30,11 +31,10 @@ QtObject {
     property var _tokenWaiters: []
 
     // Opt-in clipboard state (bound from Plasmoid configuration)
-    property bool clipboardEnabled: false
+    property bool clipboardEnabled: host.enableClipboard
+    property bool clipboardPageActive: false
     onClipboardEnabledChanged: {
-        if (!clipboardEnabled) {
-            clipboardHistory = [];
-        }
+        if (!clipboardEnabled) clearCachedClipboard();
     }
 
     // Request generation IDs to prevent late responses from overwriting newer state
@@ -153,12 +153,28 @@ QtObject {
 
     Component.onCompleted: Qt.callLater(loadState)
 
-    function clearCachedClipboard() {
-        bridge.clipboardHistory = [];
+    function setClipboardPageActive(active) {
+        clipboardPageActive = active;
+        if (active) loadClipboardHistory();
+        else clearCachedClipboard();
     }
 
-    property bool panelActive: false
-    property bool telemetryActive: false
+    function clearCachedClipboard() {
+        _latestClipboardReqId = _nextReqId + 1;
+        clipboardHistory = [];
+    }
+
+    property Component requestTimeout: Component { Timer {} }
+
+    function deadline(milliseconds, timeout) {
+        const timer = requestTimeout.createObject(bridge, { interval: milliseconds });
+        timer.triggered.connect(timeout);
+        timer.start();
+        return timer;
+    }
+
+    property bool panelActive: host.open && host.activePage >= 2
+    property bool telemetryActive: host.wantStats
     property var thermal: ({})
     property bool gpuSuspended: false
     property var syncTimer: Timer {
@@ -207,10 +223,12 @@ QtObject {
                 return;
             }
 
-            var done = false;
+            let done = false;
+            let timeoutTimer = null;
             function finish(err, res) {
                 if (done) return;
                 done = true;
+                if (timeoutTimer) timeoutTimer.destroy();
                 if (callback) callback(err, res, reqId);
             }
 
@@ -220,9 +238,8 @@ QtObject {
             if (endpoint === "/api/clipboard" && bridge.clipboardEnabled) {
                 xhr.setRequestHeader("X-VirtualNotch-Clipboard-OptIn", "true");
             }
-            xhr.timeout = 3000;
             xhr.onreadystatechange = function() {
-                if (xhr.readyState === XMLHttpRequest.DONE) {
+                if (!done && xhr.readyState === XMLHttpRequest.DONE) {
                     if (xhr.status === 200) {
                         try {
                             var res = JSON.parse(xhr.responseText);
@@ -246,15 +263,16 @@ QtObject {
                         if (bridge._hasPreviousData()) bridge.stale = true;
                         if (canRetry && xhr.status === 401) {
                             // One bounded token reload + retry for idempotent GET, preserving original reqId
+                            done = true;
+                            if (timeoutTimer) timeoutTimer.destroy();
                             bridge.ensureToken(function(newTok) {
                                 if (newTok) {
                                     bridge.httpGet(endpoint, callback, false, reqId);
                                 } else {
                                     bridge.lastError = "HTTP " + xhr.status;
-                                    finish("HTTP " + xhr.status, null);
+                                    if (callback) callback("Authentication token missing", null, reqId);
                                 }
                             }, true);
-                            done = true;
                             return;
                         }
                         bridge.lastError = "HTTP " + xhr.status;
@@ -272,21 +290,14 @@ QtObject {
                     }
                 }
             };
-            xhr.onerror = function() {
-                bridge.connected = false;
-                if (bridge._hasPreviousData()) bridge.stale = true;
-                bridge.lastError = "Connection refused";
-                finish("Network error", null);
-            };
-            xhr.ontimeout = function() {
+            timeoutTimer = deadline(3000, function() {
+                if (done) return;
                 bridge.connected = false;
                 if (bridge._hasPreviousData()) bridge.stale = true;
                 bridge.lastError = "Request timed out";
                 finish("Timeout", null);
-            };
-            xhr.onabort = function() {
-                finish("Aborted", null);
-            };
+                xhr.abort();
+            });
             xhr.send();
         }, false);
     }
@@ -300,10 +311,12 @@ QtObject {
                 return;
             }
 
-            var done = false;
+            let done = false;
+            let timeoutTimer = null;
             function finish(err, res) {
                 if (done) return;
                 done = true;
+                if (timeoutTimer) timeoutTimer.destroy();
                 if (callback) callback(err, res);
             }
 
@@ -314,9 +327,8 @@ QtObject {
             if ((endpoint === "/api/copy_clipboard" || endpoint === "/api/clear_clipboard") && bridge.clipboardEnabled) {
                 xhr.setRequestHeader("X-VirtualNotch-Clipboard-OptIn", "true");
             }
-            xhr.timeout = endpoint === "/api/set_wallpaper" ? 18000 : 6000;
             xhr.onreadystatechange = function() {
-                if (xhr.readyState === XMLHttpRequest.DONE) {
+                if (!done && xhr.readyState === XMLHttpRequest.DONE) {
                     if (xhr.status === 200) {
                         try {
                             var res = JSON.parse(xhr.responseText);
@@ -354,21 +366,14 @@ QtObject {
                     }
                 }
             };
-            xhr.onerror = function() {
-                bridge.connected = false;
-                if (bridge._hasPreviousData()) bridge.stale = true;
-                bridge.lastError = "Connection refused";
-                finish("Network error", null);
-            };
-            xhr.ontimeout = function() {
+            timeoutTimer = deadline(endpoint === "/api/set_wallpaper" ? 18000 : 6000, function() {
+                if (done) return;
                 bridge.connected = false;
                 if (bridge._hasPreviousData()) bridge.stale = true;
                 bridge.lastError = "Request timed out";
                 finish("Timeout", null);
-            };
-            xhr.onabort = function() {
-                finish("Aborted", null);
-            };
+                xhr.abort();
+            });
             xhr.send(JSON.stringify(data || {}));
         }, false);
     }
@@ -391,7 +396,7 @@ QtObject {
     }
 
     function loadClipboardHistory() {
-        if (!bridge.clipboardEnabled) {
+        if (!bridge.clipboardEnabled || !bridge.clipboardPageActive) {
             bridge.clipboardHistory = [];
             return;
         }
@@ -399,7 +404,7 @@ QtObject {
         bridge._latestClipboardReqId = targetReqId;
         httpGet("/api/clipboard", function(err, res, reqId) {
             if (reqId < bridge._latestClipboardReqId) return;
-            if (!bridge.clipboardEnabled) {
+            if (!bridge.clipboardEnabled || !bridge.clipboardPageActive) {
                 bridge.clipboardHistory = [];
                 return;
             }

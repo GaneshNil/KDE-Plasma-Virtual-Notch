@@ -14,30 +14,34 @@ import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.private.volume as Vol
-import org.kde.plasma.private.mpris as Mpris
 import "components" as Components
-import "modules" as Modules
 
 PlasmoidItem {
     id: root
 
-    // ---------- Pluggable Feature Modules ----------
-    readonly property Modules.MediaModule mediaModule: Modules.MediaModule { host: root; moduleEnabled: root.enableMedia }
-    readonly property Modules.MicrophoneModule micModule: Modules.MicrophoneModule { host: root; moduleEnabled: root.enableMicrophone }
-    readonly property Modules.NotificationModule notificationModule: Modules.NotificationModule { host: root; moduleEnabled: root.enableNotifications }
-    readonly property Modules.AudioModule audioModule: Modules.AudioModule { host: root; moduleEnabled: root.enableAudio }
-    readonly property Modules.NetworkModule networkModule: Modules.NetworkModule { host: root; moduleEnabled: root.enableNetwork }
-    readonly property Modules.BluetoothModule bluetoothModule: Modules.BluetoothModule { host: root; moduleEnabled: root.enableBluetooth }
-    readonly property Modules.BatteryModule batteryModule: Modules.BatteryModule { host: root; moduleEnabled: root.enableBattery }
-    readonly property Modules.BrightnessModule brightnessModule: Modules.BrightnessModule { host: root; moduleEnabled: true }
-    readonly property Modules.PowerProfileModule powerModule: Modules.PowerProfileModule { host: root; moduleEnabled: true }
-    readonly property Components.BackendBridge backendBridge: Components.BackendBridge {
-        clipboardEnabled: root.enableClipboard
-        panelActive: root.open && root.activePage >= 2
-        telemetryActive: root.wantStats
-    }
-    readonly property Modules.DockerModule dockerModule: Modules.DockerModule { host: root; moduleEnabled: true }
+    // A provider can fail to load without invalidating the applet.
+    readonly property var mediaModule: mediaLoader.item
+    Components.FeatureLoader { id: mediaLoader; host: root; implementation: Qt.resolvedUrl("modules/MediaModule.qml"); active: root.enableMedia }
+    readonly property var micModule: micLoader.item
+    Components.FeatureLoader { id: micLoader; host: root; implementation: Qt.resolvedUrl("modules/MicrophoneModule.qml"); active: root.enableMicrophone }
+    readonly property var notificationModule: notificationLoader.item
+    Components.FeatureLoader { id: notificationLoader; host: root; implementation: Qt.resolvedUrl("modules/NotificationModule.qml"); active: root.enableNotifications }
+    readonly property var audioModule: audioLoader.item
+    Components.FeatureLoader { id: audioLoader; host: root; implementation: Qt.resolvedUrl("modules/AudioModule.qml"); active: root.enableAudio }
+    readonly property var networkModule: networkLoader.item
+    Components.FeatureLoader { id: networkLoader; host: root; implementation: Qt.resolvedUrl("modules/NetworkModule.qml"); active: root.enableNetwork }
+    readonly property var bluetoothModule: bluetoothLoader.item
+    Components.FeatureLoader { id: bluetoothLoader; host: root; implementation: Qt.resolvedUrl("modules/BluetoothModule.qml"); active: root.enableBluetooth }
+    readonly property var batteryModule: batteryLoader.item
+    Components.FeatureLoader { id: batteryLoader; host: root; implementation: Qt.resolvedUrl("modules/BatteryModule.qml"); active: root.enableBattery }
+    readonly property var brightnessModule: brightnessLoader.item
+    Components.FeatureLoader { id: brightnessLoader; host: root; implementation: Qt.resolvedUrl("modules/BrightnessModule.qml") }
+    readonly property var powerModule: powerLoader.item
+    Components.FeatureLoader { id: powerLoader; host: root; implementation: Qt.resolvedUrl("modules/PowerProfileModule.qml"); active: root.open && root.activePage === 2 }
+    readonly property var dockerModule: dockerLoader.item
+    Components.FeatureLoader { id: dockerLoader; host: root; implementation: Qt.resolvedUrl("modules/DockerModule.qml"); active: root.wantStats }
+    readonly property var backendBridge: backendLoader.item
+    Components.FeatureLoader { id: backendLoader; host: root; implementation: Qt.resolvedUrl("components/BackendBridge.qml") }
     readonly property var wallpaperTransitionOverlay: overlayLoader.item ? overlayLoader.item.transition : null
 
     // ---------- Wallpaper Transitions (Circle Out, Slide, Dissolve, Parallax, Zoom) ----------
@@ -59,7 +63,7 @@ PlasmoidItem {
     }
 
     function triggerWallpaperChange(newPath, explicitType) {
-        if (!newPath || !backendBridge.available || wallpaperBusy) return;
+        if (!newPath || !backendBridge?.available || wallpaperBusy) return;
         wallpaperBusy = true;
         let trans = explicitType || wallpaperTransition;
         if (trans === "random") {
@@ -323,9 +327,9 @@ PlasmoidItem {
     readonly property int activePage: islandWidget ? islandWidget.cardContent.currentCardIndex : 0
     readonly property bool wantStats: open && activePage === 0 && enableSystemMonitor
     readonly property bool gpuSleeping: hasGpu && sensors.gpuCandidates.length === 1 &&
-        sensors.gpuCandidates[0] === sensors.gpuBase && backendBridge.gpuSuspended
+        sensors.gpuCandidates[0] === sensors.gpuBase && !!backendBridge?.gpuSuspended
     readonly property string cpuThermalState: {
-        if (v_cpuTemp === null) return "";
+        if (v_cpuTemp === null || !backendBridge) return "";
         const h = backendBridge.thermal;
         if (h.critical != null && v_cpuTemp >= h.critical) return "Critical";
         if (h.high != null && v_cpuTemp >= h.high) return "Elevated";
@@ -410,7 +414,6 @@ PlasmoidItem {
     readonly property bool weatherOk: enableWeather && weatherCity !== "" && !isNaN(weatherTemp)
     readonly property string weatherIcon: weatherIconFor(weatherCode, weatherDay)
     property int weatherRetryMs: 60000
-    property double lastWeatherSuccessTime: 0
 
     function weatherIconFor(c, day) {
         if (c < 0) return "";
@@ -424,57 +427,98 @@ PlasmoidItem {
         if (c >= 95) return "weather-storm";
         return "weather-clouds";
     }
-    property bool weatherBusy: false
-    function getJson(url, ok) {
-        const x = new XMLHttpRequest();
-        x.onreadystatechange = function () {
-            if (x.readyState !== XMLHttpRequest.DONE) return;
-            weatherBusy = false;
+    property var weatherRequest: null
+
+    function getJson(url, accept) {
+        const request = new XMLHttpRequest();
+        weatherRequest = request;
+        const requestedCity = weatherCity;
+        request.onreadystatechange = function() {
+            if (request.readyState !== XMLHttpRequest.DONE || weatherRequest !== request) return;
+            weatherRequest = null;
+            weatherDeadline.stop();
             let data = null;
-            if (x.status === 200) { try { data = JSON.parse(x.responseText); } catch (e) {} }
-            if (data) {
-                weatherRetryMs = 60000;
-                lastWeatherSuccessTime = Date.now();
-                ok(data);
-            } else {
-                scheduleWeatherRetry();
+            if (request.status === 200) {
+                try { data = JSON.parse(request.responseText); } catch (error) {}
             }
+            if (requestedCity !== weatherCity || !enableWeather) return;
+            if (!data || !accept(data)) scheduleWeatherRetry();
         };
-        x.timeout = 15000;
-        x.open("GET", url);
-        x.send();
+        request.open("GET", url);
+        weatherDeadline.restart();
+        request.send();
     }
+
+    function cancelWeatherRequest() {
+        if (!weatherRequest) return;
+        const request = weatherRequest;
+        weatherRequest = null;
+        weatherDeadline.stop();
+        request.abort();
+    }
+
+    function resetWeather() {
+        cancelWeatherRequest();
+        weatherRetry.stop();
+        wLat = NaN;
+        wLon = NaN;
+        weatherTemp = NaN;
+        weatherCode = -1;
+        weatherRetryMs = 60000;
+        Qt.callLater(refreshWeather);
+    }
+
     function scheduleWeatherRetry() {
-        weatherRetryMs = Math.min(weatherRetryMs * 2, 900000); // Backoff up to 15m
+        if (!enableWeather || weatherCity === "") return;
         weatherRetry.interval = weatherRetryMs;
+        weatherRetryMs = Math.min(weatherRetryMs * 2, 900000);
         weatherRetry.restart();
     }
+
     function refreshWeather() {
-        if (!enableWeather || weatherCity === "" || weatherBusy) return;
-        weatherBusy = true;
+        if (!enableWeather || weatherCity === "" || weatherRequest) return;
         if (isNaN(wLat)) {
-            getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(weatherCity), function (d) {
-                if (!d.results || !d.results.length) { console.warn("virtual-notch: city not found:", weatherCity); return; }
-                wLat = d.results[0].latitude; wLon = d.results[0].longitude;
+            getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(weatherCity), function(data) {
+                const result = data.results && data.results[0];
+                if (!result || !Number.isFinite(result.latitude) || !Number.isFinite(result.longitude) ||
+                    Math.abs(result.latitude) > 90 || Math.abs(result.longitude) > 180) return false;
+                wLat = result.latitude;
+                wLon = result.longitude;
                 refreshWeather();
+                return true;
             });
             return;
         }
-        getJson("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&latitude=" + wLat + "&longitude=" + wLon, function (d) {
-            if (!d.current) { scheduleWeatherRetry(); return; }
-            weatherTemp = d.current.temperature_2m;
-            weatherCode = d.current.weather_code;
-            weatherDay = d.current.is_day === 1;
-            console.info("virtual-notch weather:", weatherCity, weatherTemp + "°C", "code", weatherCode, "->", weatherIcon);
+        getJson("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&latitude=" + wLat + "&longitude=" + wLon, function(data) {
+            const current = data.current;
+            if (!current || !Number.isFinite(current.temperature_2m) || !Number.isInteger(current.weather_code)) return false;
+            weatherTemp = current.temperature_2m;
+            weatherCode = current.weather_code;
+            weatherDay = current.is_day === 1;
+            weatherRetryMs = 60000;
+            weatherRetry.stop();
+            return true;
         });
     }
-    onWeatherCityChanged: { wLat = NaN; wLon = NaN; weatherTemp = NaN; weatherCode = -1; weatherRetryMs = 60000; Qt.callLater(refreshWeather); }
+
+    onWeatherCityChanged: Qt.callLater(resetWeather)
+    onEnableWeatherChanged: Qt.callLater(resetWeather)
     Timer {
-        interval: 15 * 60 * 1000; repeat: true; triggeredOnStart: true
+        interval: 15 * 60 * 1000
+        repeat: true
+        triggeredOnStart: true
         running: root.enableWeather && root.weatherCity !== ""
         onTriggered: Qt.callLater(root.refreshWeather)
     }
-    Timer { id: weatherRetry; interval: 60000; onTriggered: root.refreshWeather() }
+    Timer { id: weatherRetry; onTriggered: root.refreshWeather() }
+    Timer {
+        id: weatherDeadline
+        interval: 15000
+        onTriggered: {
+            root.cancelWeatherRequest();
+            root.scheduleWeatherRetry();
+        }
+    }
 
     function tempColor(t) { return t === null ? cMuted : cAccent; }
     function loadColor(p) { return (p !== null && p >= 85) ? cHot : (p !== null && p >= 60) ? cWarn : cAccent; }

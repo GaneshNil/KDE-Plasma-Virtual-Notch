@@ -1,11 +1,7 @@
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Layouts
-import QtCore
 import org.kde.kirigami as Kirigami
-import org.kde.kcmutils as KCM
-import org.kde.plasma.private.volume as Volume
-import org.kde.plasma.networkmanagement as NM
 
 Item {
     id: panel
@@ -36,11 +32,15 @@ Item {
     }
     onPageChanged: {
         confirming = false
-        if (page === "Clipboard" && n.enableClipboard) bridge.loadClipboardHistory()
-        else bridge.clearCachedClipboard()
-        if (page === "Wi-Fi" && net.wifiEnabled) net.actions.requestScan()
+        if (bridge) bridge.setClipboardPageActive(page === "Clipboard" && n.enableClipboard);
+        if (page === "Wi-Fi" && net?.wifiEnabled) net.actions.requestScan();
     }
-    Component.onDestruction: if (bridge) bridge.clearCachedClipboard()
+    Component.onDestruction: if (bridge) bridge.setClipboardPageActive(false)
+
+    Loader {
+        id: settingsLoader
+        source: "components/SettingsLauncher.qml"
+    }
 
     component Caption: Text {
         textFormat: Text.PlainText
@@ -244,10 +244,10 @@ Item {
                     visible: panel.n.enableNetwork
                     Layout.preferredWidth: 1
                     text: "Wi-Fi"
-                    glyph: panel.net.iconName
-                    detail: !panel.net.available ? "Unavailable" : panel.net.ssid || (panel.net.wifiEnabled ? "No connection" : "Off")
-                    enabled: panel.net.available
-                    selected: !!panel.net.ssid
+                    glyph: panel.net?.iconName || "network-wireless-symbolic"
+                    detail: !panel.net?.available ? "Unavailable" : panel.net?.ssid || (panel.net?.wifiEnabled ? "No connection" : "Off")
+                    enabled: !!panel.net?.available
+                    selected: !!panel.net?.ssid
                     onClicked: panel.page = "Wi-Fi"
                 }
                 Command {
@@ -255,48 +255,48 @@ Item {
                     Layout.preferredWidth: 1
                     text: "Bluetooth"
                     glyph: "preferences-system-bluetooth-symbolic"
-                    detail: panel.bt.available ? panel.bt.statusText : "Unavailable"
-                    enabled: panel.bt.available
-                    selected: panel.bt.hasConnectedDevices
+                    detail: panel.bt?.available ? panel.bt?.statusText : "Unavailable"
+                    enabled: !!panel.bt?.available
+                    selected: !!panel.bt?.hasConnectedDevices
                     onClicked: panel.page = "Bluetooth"
                 }
             }
             Level {
                 visible: panel.n.enableAudio
                 label: "Output"
-                glyph: panel.audio.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
-                buttonName: (panel.audio.muted ? "Unmute " : "Mute ") + panel.audio.sinkName
+                glyph: panel.audio?.muted ? "audio-volume-muted-symbolic" : "audio-volume-high-symbolic"
+                buttonName: (panel.audio?.muted ? "Unmute " : "Mute ") + (panel.audio?.sinkName || "Output")
                 actionable: true
-                available: panel.audio.hasSink
-                muted: panel.audio.muted
-                current: panel.audio.volume
-                onAdjust: value => panel.audio.setVolume(value)
-                onIconPressed: panel.audio.toggleMute()
+                available: !!panel.audio?.hasSink
+                muted: !!panel.audio?.muted
+                current: panel.audio?.volume || 0
+                onAdjust: value => panel.audio?.setVolume(value)
+                onIconPressed: panel.audio?.toggleMute()
             }
             Level {
                 visible: panel.n.enableAudio
                 label: "Input"
-                glyph: panel.audio.micMuted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic"
-                buttonName: (panel.audio.micMuted ? "Unmute " : "Mute ") + panel.audio.sourceName
+                glyph: panel.audio?.micMuted ? "microphone-sensitivity-muted-symbolic" : "audio-input-microphone-symbolic"
+                buttonName: (panel.audio?.micMuted ? "Unmute " : "Mute ") + (panel.audio?.sourceName || "Microphone")
                 actionable: true
-                available: panel.audio.hasSource
-                muted: panel.audio.micMuted
-                current: panel.audio.micVolume
-                onAdjust: value => panel.audio.setMicVolume(value)
-                onIconPressed: panel.audio.toggleMicMute()
+                available: !!panel.audio?.hasSource
+                muted: !!panel.audio?.micMuted
+                current: panel.audio?.micVolume || 0
+                onAdjust: value => panel.audio?.setMicVolume(value)
+                onIconPressed: panel.audio?.toggleMicMute()
             }
             Repeater {
-                model: panel.brightness.displays
+                model: panel.brightness?.displays || null
                 Level {
                     required property string displayName
                     required property var model
-                    label: (panel.brightness.displays && panel.brightness.displays.length > 1) ? (model.label || displayName) : "Brightness"
+                    label: (panel.brightness?.displays && panel.brightness?.displays.length > 1) ? (model.label || displayName) : "Brightness"
                     buttonName: model.label + " brightness"
                     glyph: "video-display-brightness-symbolic"
                     current: model.brightness
                     maximum: model.maxBrightness
                     available: maximum > 0
-                    onAdjust: value => panel.brightness.setDisplayBrightness(displayName, value)
+                    onAdjust: value => panel.brightness?.setDisplayBrightness(displayName, value)
                 }
             }
             GridLayout {
@@ -308,37 +308,37 @@ Item {
                     visible: panel.n.enableAudio
                     text: "Audio devices"
                     glyph: "audio-card-symbolic"
-                    enabled: panel.audio.hasSink || panel.audio.hasSource
+                    enabled: !!(panel.audio?.hasSink || panel.audio?.hasSource)
                     onClicked: panel.page = "Audio devices"
                 }
                 Command {
-                    text: panel.notices.inhibited ? "DND on" : "DND off"
-                    detail: panel.notices.inhibited && !panel.notices.manualDnd ? "System inhibition" : ""
-                    Accessible.name: "Do Not Disturb " + (panel.notices.inhibited ? "on" : "off")
+                    text: panel.notices?.inhibited ? "DND on" : "DND off"
+                    detail: panel.notices?.inhibited && !panel.notices?.manualDnd ? "System inhibition" : ""
+                    Accessible.name: "Do Not Disturb " + (panel.notices?.inhibited ? "on" : "off")
                     checkableOption: true
                     glyph: "notifications-disabled-symbolic"
-                    selected: panel.notices.inhibited
-                    enabled: panel.notices.dndAvailable && (!panel.notices.inhibited || panel.notices.manualDnd)
-                    onClicked: panel.notices.toggleDnd()
+                    selected: !!panel.notices?.inhibited
+                    enabled: panel.notices?.dndAvailable && (!panel.notices?.inhibited || panel.notices?.manualDnd)
+                    onClicked: panel.notices?.toggleDnd()
                 }
                 Command {
                     text: "Power"
                     glyph: "battery-profile-balanced-symbolic"
-                    enabled: panel.power.available
-                    detail: panel.power.available ? panel.profileLabel(panel.power.currentProfile) : "Unavailable"
+                    enabled: !!panel.power?.available
+                    detail: panel.power?.available ? panel.profileLabel(panel.power?.currentProfile) : "Unavailable"
                     onClicked: panel.page = "Power"
                 }
                 Command {
                     text: "Display settings"
                     glyph: "video-display-symbolic"
                     detail: "System Settings ↗"
-                    enabled: StandardPaths.locate(StandardPaths.ApplicationsLocation, "kcm_kscreen.desktop").toString() !== ""
-                    onClicked: KCM.KCMLauncher.openSystemSettings("kcm_kscreen")
+                    enabled: !!settingsLoader.item?.hasDisplaySettings
+                    onClicked: settingsLoader.item?.open("kcm_kscreen")
                 }
                 Command {
                     visible: panel.n.enableNotifications
                     text: "Notifications"
-                    detail: panel.notices.count > 0 ? panel.notices.count + " active" : ""
+                    detail: panel.notices?.count > 0 ? panel.notices?.count + " active" : ""
                     glyph: "notifications-symbolic"
                     flat: true
                     onClicked: panel.page = "Notifications"
@@ -358,42 +358,41 @@ Item {
         id: wifi
         ColumnLayout {
             Command {
-                text: panel.net.wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on"
-                enabled: panel.net.available
+                text: panel.net?.wifiEnabled ? "Turn Wi-Fi off" : "Turn Wi-Fi on"
+                enabled: !!panel.net?.available
                 checkableOption: true
-                selected: panel.net.wifiEnabled
+                selected: !!panel.net?.wifiEnabled
                 glyph: "network-wireless-symbolic"
-                onClicked: panel.net.toggleWifi()
+                onClicked: panel.net?.toggleWifi()
             }
+            Loader { id: networks; sourceComponent: panel.net?.networks || null }
             Repeater {
-                id: wifiRepeater
-                model: NM.NetworkModel {}
+                model: networks.item
                 delegate: ColumnLayout {
                     id: network
                     required property var model
-                    visible: panel.net.wifiEnabled && model.Type === NM.Enums.Wireless
-                             && model.ItemType !== NM.NetworkModelItem.UnavailableConnection && !model.Duplicate
+                    visible: !!panel.net?.visibleNetwork(model)
                     Layout.fillWidth: true
                     property bool enteringPassword: false
-                    readonly property bool active: model.ConnectionState === NM.Enums.Activated
-                    readonly property bool idle: model.ConnectionState === NM.Enums.Deactivated
-                    readonly property bool personal: [NM.Enums.StaticWep, NM.Enums.WpaPsk, NM.Enums.Wpa2Psk, NM.Enums.SAE].includes(model.SecurityType)
-                    readonly property bool inlineSetup: !!model.Uuid || personal || model.SecurityType === NM.Enums.NoneSecurity || model.SecurityType === NM.Enums.OWE
+                    readonly property bool active: model.ConnectionState === panel.net?.activated
+                    readonly property bool idle: model.ConnectionState === panel.net?.deactivated
+                    readonly property bool personal: !!panel.net?.requiresPassword(model)
+                    readonly property bool inlineSetup: !!panel.net?.canConnectInline(model)
                     Command {
                         text: network.model.Ssid || network.model.Name
                         wrap: true
                         checkableOption: true
                         detail: network.active ? "Connected · Disconnect" : !network.inlineSetup ? "Configure in Network Settings" : network.idle ? "Connect" : "Connection changing…"
-                        enabled: network.active || network.idle
+                        enabled: network.active || (network.idle && (network.inlineSetup || !!settingsLoader.item))
                         selected: network.active
                         glyph: network.model.ConnectionIcon
                         onClicked: {
                             const m = network.model
-                            if (network.active) panel.net.actions.deactivateConnection(m.ConnectionPath, m.DevicePath)
-                            else if (!network.inlineSetup) KCM.KCMLauncher.openSystemSettings("kcm_networkmanagement")
-                            else if (m.Uuid) panel.net.actions.activateConnection(m.ConnectionPath, m.DevicePath, m.SpecificPath)
+                            if (network.active) panel.net?.actions.deactivateConnection(m.ConnectionPath, m.DevicePath)
+                            else if (!network.inlineSetup) settingsLoader.item?.open("kcm_networkmanagement")
+                            else if (m.Uuid) panel.net?.actions.activateConnection(m.ConnectionPath, m.DevicePath, m.SpecificPath)
                             else if (network.personal) network.enteringPassword = !network.enteringPassword
-                            else panel.net.actions.addAndActivateConnection(m.DevicePath, m.SpecificPath)
+                            else panel.net?.actions.addAndActivateConnection(m.DevicePath, m.SpecificPath)
                         }
                     }
                     RowLayout {
@@ -414,7 +413,7 @@ Item {
                             text: "Join"
                             enabled: passphrase.length > 0 && network.idle
                             onClicked: {
-                                panel.net.actions.addAndActivateConnection(network.model.DevicePath, network.model.SpecificPath, passphrase.text)
+                                panel.net?.actions.addAndActivateConnection(network.model.DevicePath, network.model.SpecificPath, passphrase.text)
                                 passphrase.clear()
                                 network.enteringPassword = false
                             }
@@ -423,8 +422,8 @@ Item {
                 }
             }
             Caption {
-                visible: !panel.net.available || !panel.net.wifiEnabled
-                text: !panel.net.available ? "Wireless hardware unavailable" : "Wi-Fi is turned off"
+                visible: !panel.net?.available || !panel.net?.wifiEnabled
+                text: !panel.net?.available ? "Wireless hardware unavailable" : "Wi-Fi is turned off"
             }
         }
     }
@@ -433,27 +432,27 @@ Item {
         id: bluetooth
         ColumnLayout {
             Command {
-                text: panel.bt.isBluetoothBlocked ? "Turn Bluetooth on" : "Turn Bluetooth off"
+                text: panel.bt?.isBluetoothBlocked ? "Turn Bluetooth on" : "Turn Bluetooth off"
                 glyph: "preferences-system-bluetooth-symbolic"
                 checkableOption: true
-                selected: !panel.bt.isBluetoothBlocked
-                enabled: panel.bt.available
-                onClicked: panel.bt.toggleBluetooth()
+                selected: !panel.bt?.isBluetoothBlocked
+                enabled: !!panel.bt?.available
+                onClicked: panel.bt?.toggleBluetooth()
             }
             Repeater {
-                model: panel.bt.pairedDevices
+                model: panel.bt?.pairedDevices || []
                 Command {
                     required property var modelData
                     text: modelData.name || modelData.address
                     detail: modelData.connected ? "Connected · Disconnect" : "Connect paired device"
-                    enabled: panel.bt.isOperational && !panel.bt.isBluetoothBlocked
+                    enabled: panel.bt?.isOperational && !panel.bt?.isBluetoothBlocked
                     checkableOption: true
                     selected: modelData.connected
                     wrap: true
                     onClicked: modelData.connected ? modelData.disconnectFromDevice() : modelData.connectToDevice()
                 }
             }
-            Caption { visible: !panel.bt.pairedDevices.length; text: "No paired devices" }
+            Caption { visible: !panel.bt?.pairedDevices.length; text: "No paired devices" }
         }
     }
 
@@ -471,13 +470,15 @@ Item {
                 onClicked: model.PulseObject.default = true
             }
             Caption { text: "Output device" }
+            Loader { id: outputs; sourceComponent: panel.audio?.outputs || null }
             Repeater {
-                model: Volume.SinkModel {}
+                model: outputs.item
                 Device {}
             }
             Caption { text: "Input device" }
+            Loader { id: inputs; sourceComponent: panel.audio?.inputs || null }
             Repeater {
-                model: Volume.SourceModel {}
+                model: inputs.item
                 Device {}
             }
         }
@@ -487,38 +488,38 @@ Item {
         id: profiles
         ColumnLayout {
             Repeater {
-                model: panel.power.profiles
+                model: panel.power?.profiles || []
                 Command {
                     required property string modelData
                     text: panel.profileLabel(modelData)
                     checkableOption: true
-                    selected: modelData === panel.power.currentProfile
+                    selected: modelData === panel.power?.currentProfile
                     glyph: selected ? "emblem-default-symbolic" : "battery-profile-balanced-symbolic"
-                    onClicked: panel.power.setProfile(modelData)
+                    onClicked: panel.power?.setProfile(modelData)
                 }
             }
-            Caption { visible: !!panel.power.error; text: panel.power.error }
+            Caption { visible: !!panel.power?.error; text: panel.power?.error || "" }
         }
     }
 
     Component {
         id: clipboard
         ColumnLayout {
-            Caption { text: !panel.bridge.available || !panel.bridge.servicesAvailable.clipboard ? "Clipboard service unavailable" : "Clipboard is empty"; visible: !panel.bridge.clipboardHistory.length }
+            Caption { text: !panel.bridge?.available || !panel.bridge?.servicesAvailable.clipboard ? "Clipboard service unavailable" : "Clipboard is empty"; visible: !panel.bridge?.clipboardHistory.length }
             Repeater {
-                model: panel.bridge.clipboardHistory
+                model: panel.bridge?.clipboardHistory || []
                 Command {
                     required property string modelData
                     text: modelData
                     Accessible.name: "Copy " + text
-                    onClicked: panel.bridge.copyClipboard(modelData)
+                    onClicked: panel.bridge?.copyClipboard(modelData)
                 }
             }
             Command {
-                visible: panel.bridge.clipboardHistory.length > 0
+                visible: (panel.bridge?.clipboardHistory.length || 0) > 0
                 text: panel.confirming ? "Confirm clear history" : "Clear history"
                 onClicked: {
-                    if (panel.confirming) panel.bridge.clearClipboard()
+                    if (panel.confirming) panel.bridge?.clearClipboard()
                     panel.confirming = !panel.confirming
                 }
             }
@@ -530,9 +531,9 @@ Item {
         id: notifications
         ColumnLayout {
             spacing: 6
-            Caption { visible: !panel.notices.count; text: "No recent notifications" }
+            Caption { visible: !panel.notices?.count; text: panel.notices ? "No recent notifications" : "Notifications unavailable" }
             Repeater {
-                model: panel.notices.notificationList
+                model: panel.notices?.notificationList || []
                 RowLayout {
                     required property var modelData
                     Layout.fillWidth: true
@@ -546,7 +547,7 @@ Item {
                                  : "") + (parent.modelData.body || "")
                         wrap: true
                         enabled: parent.modelData.actionable
-                        onClicked: panel.notices.invokeDefault(parent.modelData.row)
+                        onClicked: panel.notices?.invokeDefault(parent.modelData.row)
                     }
                     Command {
                         visible: parent.modelData.closable
@@ -558,11 +559,11 @@ Item {
                         rightPadding: 0
                         glyph: "window-close-symbolic"
                         Accessible.name: "Dismiss notification"
-                        onClicked: panel.notices.dismiss(parent.modelData.row)
+                        onClicked: panel.notices?.dismiss(parent.modelData.row)
                     }
                 }
             }
-            Command { visible: panel.notices.hasExpired; text: "Clear expired"; onClicked: panel.notices.clearAll() }
+            Command { visible: panel.notices?.hasExpired; text: "Clear expired"; onClicked: panel.notices?.clearAll() }
         }
     }
 }
