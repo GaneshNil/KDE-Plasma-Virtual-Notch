@@ -14,7 +14,6 @@ import QtQuick.Window
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
-import org.kde.ksysguard.sensors as Sensors
 import org.kde.plasma.private.volume as Vol
 import org.kde.plasma.private.mpris as Mpris
 import "components" as Components
@@ -323,7 +322,8 @@ PlasmoidItem {
     }
     readonly property int activePage: islandWidget ? islandWidget.cardContent.currentCardIndex : 0
     readonly property bool wantStats: open && activePage === 0 && enableSystemMonitor
-    readonly property bool gpuSleeping: gpuBase === "gpu/gpu0" && backendBridge.gpuSuspended
+    readonly property bool gpuSleeping: hasGpu && sensors.gpuCandidates.length === 1 &&
+        sensors.gpuCandidates[0] === sensors.gpuBase && backendBridge.gpuSuspended
     readonly property string cpuThermalState: {
         if (v_cpuTemp === null) return "";
         const h = backendBridge.thermal;
@@ -372,44 +372,33 @@ PlasmoidItem {
         }
     }
 
-    // ---------- Hardware Sensors (ksystemstats) ----------
-    readonly property string gpuBase: Plasmoid.configuration.gpuSensor || ""
-    readonly property string batBase: Plasmoid.configuration.batterySensor || ""
-    readonly property bool hasGpu: gpuBase !== ""
-    readonly property bool hasBattery: batBase !== "" || (!!batteryModule && batteryModule.hasBattery)
-    readonly property string fanId: Plasmoid.configuration.fanSensor || ""
-    readonly property string ssdId: Plasmoid.configuration.ssdSensor || ""
-    readonly property bool hasFan: fanId !== ""
-    readonly property bool hasSsd: ssdId !== ""
-
-    Sensors.Sensor { id: cpuTemp;  sensorId: "cpu/all/averageTemperature"; updateRateLimit: 1500; enabled: root.wantStats }
-    Sensors.Sensor { id: cpuUse;   sensorId: "cpu/all/usage"; updateRateLimit: 1500; enabled: root.wantStats }
-    Sensors.Sensor { id: gpuTemp;  sensorId: root.gpuBase ? root.gpuBase + "/temperature" : ""; updateRateLimit: 1500; enabled: root.wantStats && root.hasGpu }
-    Sensors.Sensor { id: gpuUse;   sensorId: root.gpuBase ? root.gpuBase + "/usage" : ""; updateRateLimit: 1500; enabled: root.wantStats && root.hasGpu }
-    Sensors.Sensor { id: ramUsed;  sensorId: "memory/physical/used"; updateRateLimit: 1500; enabled: root.wantStats }
-    Sensors.Sensor { id: ramPct;   sensorId: "memory/physical/usedPercent"; updateRateLimit: 1500; enabled: root.wantStats }
-    // Fix BUG-023: Enable battery sensors whenever battery indicator or stats tab is requested
-    Sensors.Sensor { id: batPct;   sensorId: root.batBase ? root.batBase + "/chargePercentage" : ""; updateRateLimit: 1500; enabled: root.batBase !== "" && root.wantStats }
-    Sensors.Sensor { id: fan;      sensorId: root.fanId; updateRateLimit: 1500; enabled: root.wantStats && root.hasFan }
-    Sensors.Sensor { id: ssdTemp;  sensorId: root.ssdId; updateRateLimit: 1500; enabled: root.wantStats && root.hasSsd }
-    Sensors.Sensor { id: uptime;   sensorId: "os/system/uptime"; updateRateLimit: 1500; enabled: root.wantStats }
-
-    // Fix BUG-031: Never fabricate 0 for missing or unreadable sensors; return null
-    function num(s) {
-        if (!s || !s.enabled || s.status !== Sensors.Sensor.Ready || s.value == null || s.value === "") return null;
-        const v = Number(s.value);
-        return Number.isFinite(v) ? v : null;
+    Loader {
+        id: sensorLoader
+        active: root.wantStats
+        Component.onCompleted: setSource(Qt.resolvedUrl("modules/SensorProvider.qml"),
+                                         { settings: Plasmoid.configuration })
     }
-    readonly property var v_cpuTemp: num(cpuTemp)
-    readonly property var v_cpuUse: num(cpuUse)
-    readonly property var v_gpuTemp: num(gpuTemp)
-    readonly property var v_gpuUse: num(gpuUse)
-    readonly property var v_ramUsed: num(ramUsed)
-    readonly property var v_ramPct: num(ramPct)
-    readonly property var v_batPct: (batteryModule && batteryModule.hasBattery && batteryModule.percent !== null) ? batteryModule.percent : num(batPct)
-    readonly property var v_fan: num(fan)
-    readonly property var v_ssdTemp: num(ssdTemp)
-    readonly property var v_uptime: num(uptime)
+    readonly property var sensors: sensorLoader.item
+    readonly property bool hasGpu: !!sensors && sensors.gpuBase !== ""
+    readonly property bool hasBattery: (!!sensors && sensors.batteryId !== "") ||
+                                       (!!batteryModule && batteryModule.hasBattery)
+    readonly property bool hasFan: !!sensors && sensors.fanId !== ""
+    readonly property bool hasSsd: !!sensors && sensors.ssdId !== ""
+
+    function sensorValue(key) {
+        return sensors ? sensors.num(sensors[key]) : null;
+    }
+    readonly property var v_cpuTemp: sensorValue("cpuTemp")
+    readonly property var v_cpuUse: sensorValue("cpuUse")
+    readonly property var v_gpuTemp: sensorValue("gpuTemp")
+    readonly property var v_gpuUse: sensorValue("gpuUse")
+    readonly property var v_ramUsed: sensorValue("ramUsed")
+    readonly property var v_ramPct: sensorValue("ramPct")
+    readonly property var v_batPct: batteryModule && batteryModule.hasBattery && batteryModule.percent !== null
+        ? batteryModule.percent : sensorValue("batPct")
+    readonly property var v_fan: sensorValue("fan")
+    readonly property var v_ssdTemp: sensorValue("ssdTemp")
+    readonly property var v_uptime: sensorValue("uptime")
 
     // ---------- Weather (Open-Meteo with Exponential Backoff BUG-041) ----------
     readonly property string weatherCity: Plasmoid.configuration.weatherCity || ""

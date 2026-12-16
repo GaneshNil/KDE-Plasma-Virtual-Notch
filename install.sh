@@ -192,19 +192,6 @@ systemctl --user reset-failed virtualnotch-bridge.service 2>/dev/null || true
 systemctl --user enable --now virtualnotch-bridge.service
 systemctl --user restart virtualnotch-bridge.service
 
-# ---------------------------------------------------------------- detect sensors
-say "Detecting hardware sensors"
-SENSORS="$(busctl --user call org.kde.ksystemstats1 /org/kde/ksystemstats1 org.kde.ksystemstats1 allSensors 2>/dev/null \
-           | grep -oE '"[^" ]+"' | tr -d '"' | sort -V || true)"
-pick() { printf '%s\n' "$SENSORS" | grep -E "$1" | head -n1 || true; }
-GPU="$(pick '^gpu/gpu[0-9]+/temperature$' | sed 's|/temperature$||')"
-[ -n "$GPU" ] || GPU="$(pick '^gpu/gpu[0-9]+/usage$' | sed 's|/usage$||')"
-BAT="$(pick '^power/[^/:]+/chargePercentage$' | sed 's|/chargePercentage$||')"
-FAN="$(pick '^lmsensors/[^/]+/fan[0-9]+$')"
-SSD="$(pick '^lmsensors/nvme[^/]*/temp[0-9]+$')"
-printf '    GPU:     %s\n    Battery: %s\n    Fan:     %s\n    SSD:     %s\n' \
-    "${GPU:-none}" "${BAT:-none}" "${FAN:-none}" "${SSD:-none}"
-
 # ---------------------------------------------------------------- configure plasmoid
 say "Configuring widget instance"
 JS="var id='$ID', ws=[], ps=panels(), ds=desktops();
@@ -215,10 +202,6 @@ if (locked) { print('WIDGETS_ARE_LOCKED'); } else {
   if (creating) { var host = ps.length ? ps[0] : ds[0]; ws = [host.addWidget(id)]; }
   for (var j = 0; j < ws.length; j++) {
     var w = ws[j]; w.currentConfigGroup = ['General'];
-    if ((creating || w.readConfig('gpuSensor', '') === '') && '$GPU' !== '') w.writeConfig('gpuSensor', '$GPU');
-    if ((creating || w.readConfig('batterySensor', '') === '' || w.readConfig('batterySensor', '').indexOf(':') !== -1) && '$BAT' !== '') w.writeConfig('batterySensor', '$BAT');
-    if ((creating || w.readConfig('fanSensor', '') === '') && '$FAN' !== '') w.writeConfig('fanSensor', '$FAN');
-    if ((creating || w.readConfig('ssdSensor', '') === '') && '$SSD' !== '') w.writeConfig('ssdSensor', '$SSD');
     w.writeConfig('bridgeToken', '');
     if ($CITY_SET) w.writeConfig('weatherCity', '$CITY');
     w.reloadConfig();
