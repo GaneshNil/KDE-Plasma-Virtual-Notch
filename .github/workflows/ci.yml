@@ -1,0 +1,36 @@
+name: Validate source and native packages
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/**']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Install test tools on the runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y python3-pytest nodejs shellcheck
+      - name: Validate source, archives and deployment tests
+        run: |
+          scripts/build-native.sh
+          python3 scripts/validate.py --archives dist
+          shellcheck --external-sources install.sh uninstall.sh scripts/{check-environment,build-native,install-system-files}.sh packaging/{arch/prepare,debian/build}.sh
+          PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
+
+  qml:
+    runs-on: ubuntu-24.04
+    container: registry.fedoraproject.org/fedora:45
+    steps:
+      - name: Install Qt and KDE providers in the runner image
+        run: |
+          dnf install -y git nodejs python3 qt6-qtdeclarative-devel plasma-workspace             libplasma kf6-kirigami layer-shell-qt plasma-pa plasma-nm kf6-bluez-qt             kf6-kcmutils powerdevil libksysguard plasma5support
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Validate KDE imports and QML syntax
+        run: python3 scripts/validate.py --qmllint "$(qtpaths6 --query QT_INSTALL_BINS)/qmllint"
