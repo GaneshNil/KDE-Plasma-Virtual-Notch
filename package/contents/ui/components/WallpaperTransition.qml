@@ -23,11 +23,11 @@ Window {
                                LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
     LayerShell.Window.exclusionZone: -1
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
-    LayerShell.Window.activateOnShow: false
     LayerShell.Window.scope: "virtualnotch-wallpaper-transition"
 
-    function localUrl(path) {
-        return path.startsWith("file:") ? path : "file://" + path.split("/").map(encodeURIComponent).join("/");
+    Component.onCompleted: {
+        const layer = LayerShell.Window;
+        if (layer.activateOnShow !== undefined) layer.activateOnShow = false;
     }
 
     function startTransition(oldPath, newPath, type, onReady) {
@@ -36,8 +36,8 @@ Window {
         progress = 0;
         currentType = type;
         finishCallback = onReady;
-        oldWallpaperUrl = localUrl(oldPath);
-        newWallpaperUrl = localUrl(newPath);
+        oldWallpaperUrl = host.wallpaperUrl(oldPath);
+        newWallpaperUrl = host.wallpaperUrl(newPath);
         isRunning = true;
         preloadTimeout.restart();
         checkImages();

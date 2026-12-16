@@ -17,7 +17,6 @@ import org.kde.kirigami as Kirigami
 import org.kde.ksysguard.sensors as Sensors
 import org.kde.plasma.private.volume as Vol
 import org.kde.plasma.private.mpris as Mpris
-import org.kde.layershell as LayerShell
 import "components" as Components
 import "modules" as Modules
 
@@ -40,7 +39,7 @@ PlasmoidItem {
         telemetryActive: root.wantStats
     }
     readonly property Modules.DockerModule dockerModule: Modules.DockerModule { host: root; moduleEnabled: true }
-    readonly property Components.WallpaperTransition wallpaperTransitionOverlay: Components.WallpaperTransition { host: root }
+    readonly property var wallpaperTransitionOverlay: overlayLoader.item ? overlayLoader.item.transition : null
 
     // ---------- Wallpaper Transitions (Circle Out, Slide, Dissolve, Parallax, Zoom) ----------
     readonly property string wallpaperTransition: Plasmoid.configuration.wallpaperTransition || "circle"
@@ -71,7 +70,7 @@ PlasmoidItem {
         function apply() {
             backendBridge.setWallpaper(newPath, function(ok) {
                 wallpaperBusy = false;
-                wallpaperTransitionOverlay.markWallpaperApplied();
+                if (wallpaperTransitionOverlay) wallpaperTransitionOverlay.markWallpaperApplied();
                 if (ok) {
                     const history = Array.from(recentWallpapers).filter(p => p !== newPath);
                     Plasmoid.configuration.recentWallpapers = [newPath].concat(history).slice(0, 12);
@@ -79,10 +78,14 @@ PlasmoidItem {
                 }
             });
         }
-        if (reducedMotion || trans === "none" || !backendBridge.currentWallpaper) apply();
+        if (reducedMotion || trans === "none" || !backendBridge.currentWallpaper || !wallpaperTransitionOverlay) apply();
         else wallpaperTransitionOverlay.startTransition(backendBridge.currentWallpaper, newPath, trans, apply);
     }
     property bool wallpaperBusy: false
+
+    function wallpaperUrl(path) {
+        return path.startsWith("file:") ? path : "file://" + path.split("/").map(encodeURIComponent).join("/");
+    }
 
     readonly property Components.EventQueue eventQueue: Components.EventQueue {
         defaultDurationMs: Plasmoid.configuration.activityDurationMs || 3500
@@ -291,7 +294,7 @@ PlasmoidItem {
     readonly property int hoverLevel: Plasmoid.configuration.hover
     property bool open: false
     property bool openedByCommand: false
-    readonly property bool cardHovered: open && (islandWidget.cardHovered || hoverLevel === 2 || hoverLevel === 3)
+    readonly property bool cardHovered: open && ((islandWidget && islandWidget.cardHovered) || hoverLevel === 2 || hoverLevel === 3)
     onOpenChanged: {
         if (!open) {
             openedByCommand = false;
@@ -318,7 +321,7 @@ PlasmoidItem {
             leaveCloseTimer.restart();
         }
     }
-    readonly property int activePage: islandWidget.cardContent.currentCardIndex
+    readonly property int activePage: islandWidget ? islandWidget.cardContent.currentCardIndex : 0
     readonly property bool wantStats: open && activePage === 0 && enableSystemMonitor
     readonly property bool gpuSleeping: gpuBase === "gpu/gpu0" && backendBridge.gpuSuspended
     readonly property string cpuThermalState: {
@@ -343,7 +346,7 @@ PlasmoidItem {
         Layout.minimumHeight: 0; Layout.preferredHeight: 0
     }
     fullRepresentation: Item {}
-    toolTipMainText: ""
+    toolTipMainText: overlayReady ? "" : "Virtual Notch overlay unavailable"
     toolTipSubText: ""
 
     // ---------- Hover Logic (KWin Script Bridge) ----------
@@ -513,86 +516,42 @@ PlasmoidItem {
         }
     }
 
-    Window {
-        id: overlay
-        title: "Virtual Notch Capsule"
-        readonly property int neededWidth: Math.ceil(Math.max(islandWidget.width, islandWidget.targetWidth)) + 2 * root.fillet + 2
-        readonly property int neededHeight: Math.ceil(Math.max(islandWidget.height, islandWidget.targetHeight)) + 2
-        property int settledWidth: neededWidth
-        property int settledHeight: neededHeight
-        onNeededWidthChanged: {
-            if (neededWidth > settledWidth) settledWidth = neededWidth;
-            if (neededWidth !== settledWidth) shrinkWindowTimer.restart();
-        }
-        onNeededHeightChanged: {
-            if (neededHeight > settledHeight) settledHeight = neededHeight;
-            if (neededHeight !== settledHeight) shrinkWindowTimer.restart();
-        }
-        Timer {
-            id: shrinkWindowTimer
-            interval: Math.max(80, root.motionMorph + 60)
-            onTriggered: {
-                overlay.settledWidth = overlay.neededWidth;
-                overlay.settledHeight = overlay.neededHeight;
-            }
-        }
-        width: settledWidth
-        height: settledHeight
-        color: "transparent"
-        flags: Qt.FramelessWindowHint | (root.open ? 0 : Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput)
+    readonly property var islandWidget: overlayLoader.item ? overlayLoader.item.island : null
+    readonly property var containmentScreen: {
+        const geometry = root.screenGeometry;
+        const screens = Qt.application.screens;
+        if (screens.length === 1) return screens[0];
+        return Array.from(screens).find(screen =>
+            screen.virtualX === geometry.x && screen.virtualY === geometry.y &&
+            Math.abs(screen.width - geometry.width) <= 1 &&
+            Math.abs(screen.height - geometry.height) <= 1) || null;
+    }
+    readonly property bool overlayReady: overlayLoader.status === Loader.Ready && !!containmentScreen
+
+    Loader {
+        id: overlayLoader
+        active: Qt.platform.pluginName.indexOf("wayland") === 0
+        Component.onCompleted: setSource(Qt.resolvedUrl("platform/WaylandOverlay.qml"), { host: root })
+    }
+
+    Image {
+        id: wallpaperSampler
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: 64
+        height: 64
         visible: true
-
-        LayerShell.Window.layer: LayerShell.Window.LayerTop
-        LayerShell.Window.anchors: LayerShell.Window.AnchorTop
-        LayerShell.Window.exclusionZone: -1
-        LayerShell.Window.keyboardInteractivity: root.open ? LayerShell.Window.KeyboardInteractivityOnDemand : LayerShell.Window.KeyboardInteractivityNone
-        LayerShell.Window.activateOnShow: false
-        LayerShell.Window.scope: "virtual-notch"
-
-        onScreenChanged: reattach.restart()
-        property bool _cycling: false
-        onVisibleChanged: if (!visible && !_cycling) reattach.restart()
-        Connections {
-            target: Qt.application
-            function onScreensChanged() { reattach.restart() }
-        }
-        Timer {
-            id: reattach
-            interval: 1500
-            onTriggered: {
-                overlay.screen = Qt.application.screens[0];
-                overlay._cycling = true;
-                overlay.visible = false;
-                overlay.visible = true;
-                overlay._cycling = false;
-            }
-        }
-
-        Image {
-            id: wallpaperSampler
-            anchors.top: parent.top
-            anchors.left: parent.left
-            width: 64
-            height: 64
-            visible: true
-            opacity: 0
-            asynchronous: true
-            cache: false
-            sourceSize: Qt.size(64, 64)
-            Accessible.ignored: true
-            source: (root.themeMode === "wallpaper" && root.backendBridge && root.backendBridge.currentWallpaper)
-                    ? root.wallpaperTransitionOverlay.localUrl(root.backendBridge.currentWallpaper)
-                    : ""
-        }
-        Kirigami.ImageColors {
-            id: wallpaperColors
-            source: (root.themeMode === "wallpaper" && wallpaperSampler.status === Image.Ready) ? wallpaperSampler : null
-        }
-
-        Island {
-            id: islandWidget
-            n: root
-            anchors.horizontalCenter: parent.horizontalCenter
-        }
+        opacity: 0
+        asynchronous: true
+        cache: false
+        sourceSize: Qt.size(64, 64)
+        Accessible.ignored: true
+        source: (root.themeMode === "wallpaper" && root.backendBridge && root.backendBridge.currentWallpaper)
+                ? root.wallpaperUrl(root.backendBridge.currentWallpaper)
+                : ""
+    }
+    Kirigami.ImageColors {
+        id: wallpaperColors
+        source: (root.themeMode === "wallpaper" && wallpaperSampler.status === Image.Ready) ? wallpaperSampler : null
     }
 }
