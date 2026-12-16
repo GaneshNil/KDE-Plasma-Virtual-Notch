@@ -11,7 +11,7 @@
         "License": "GPL-2.0+",
         "Name": "Virtual Notch hover",
         "Version": "2.0.0",
-        "Website": "https://github.com/GaneshNil/plasma-virtual-notch"
+        "Website": "https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch"
     },
     "X-Plasma-API": "javascript"
 }

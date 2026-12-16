@@ -1,8 +1,10 @@
 # 7. Performance Measurement & Optimization Plan
 
-## 1. Performance Objectives & Guardrails
+## 1. Historical targets and guardrails
+
+These targets require measurement on the actual build and desktop session.
 - **Idle Compact Mode:**
-  - CPU utilization: < 0.2% on Intel Core Ultra 5 225H.
+  - CPU utilization: < 0.2% in the original reference environment.
   - Memory consumption (RSS): < 35 MB total plasmoid footprint.
   - Active Timers: Only 1 clock timer ticking (10-second interval).
   - Sensor polling: 0 active sensors (strictly subscribed on demand).

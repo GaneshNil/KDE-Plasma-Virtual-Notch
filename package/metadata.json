@@ -12,7 +12,7 @@
         "License": "GPL-2.0+",
         "Name": "Virtual Notch Dynamic Island",
         "Version": "2.0.0",
-        "Website": "https://github.com/GaneshNil/plasma-virtual-notch"
+        "Website": "https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }

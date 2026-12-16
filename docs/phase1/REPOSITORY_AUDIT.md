@@ -71,18 +71,22 @@ plasma-virtual-notch/
 
 ---
 
-## 3. Discovered Discrepancy & Existing Installation State
-- User configuration in `/home/ganesh/.config/plasma-org.kde.plasma.desktop-appletsrc` contains an active reference:
-  ```ini
-  [Containments][2][Applets][237]
-  plugin=io.github.wnibraj.virtualnotch
-  batterySensor=power/6532
-  fanSensor=lmsensors/dell_ddv-virtual-0/fan1
-  gpuSensor=gpu/gpu0
-  ssdSensor=lmsensors/nvme-pci-e100/temp1
-  weatherCity=Pune
-  ```
-- And `/home/ganesh/.config/kwinrc` contains `virtualnotchEnabled=true`.
-- However, the plasmoid files in `~/.local/share/plasma/plasmoids/io.github.wnibraj.virtualnotch` were not present on disk (likely removed or not yet deployed from `plasma-virtual-notch/package`).
-- The source repository `plasma-virtual-notch/` is fully intact and verified as the exact baseline.
+## 3. Historical installation discrepancy
 
+An applet instance and an enabled KWin script were recorded in a local desktop
+configuration at a time when the applet package files were absent. Compare
+the installed package, applet instance and helper state separately when
+diagnosing a missing overlay.
+
+## Source provenance
+
+The four original upstream commits through
+[`ea60a81`](https://github.com/wnibraj/plasma-virtual-notch/commit/ea60a81acad447f364a615425eefd4f5d66026d0)
+are retained by object ID. The rebuilt contributor history includes 32 commits
+that changed application source or public documentation. Each carries its
+original fork commit ID, including the final imported snapshot at `7c8590e`.
+Contributor attribution uses the public GitHub noreply address. Private audit
+files and machine-specific values were omitted or generalized before import.
+The complete original repositories and their refs were preserved in a private
+verified backup. The project retains the original [GPL license](../../LICENSE)
+and credits wnibraj for creating the original Virtual Notch.

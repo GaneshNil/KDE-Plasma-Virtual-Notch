@@ -6,7 +6,7 @@
 
 ## 1. QML Modules Audit & Verification
 
-All required QML modules were verified directly against the host system at `/usr/lib64/qt6/qml`:
+The original audit recorded modules on a single Fedora installation. Package names are distribution-specific. Module presence does not establish that the applet instantiates successfully.
 
 | QML Module | Provider Package | Status on Host | Usage in Dynamic Island |
 | :--- | :--- | :--- | :--- |
@@ -21,10 +21,10 @@ All required QML modules were verified directly against the host system at `/usr
 | `org.kde.plasma.private.volume` | `plasma-pa` | **Verified Present** | PipeWire microphone & audio stream monitoring |
 | `org.kde.plasma.private.mpris` | `plasma-workspace` | **Verified Present** | MPRIS player tracking, album art, controls |
 | `org.kde.notificationmanager` | `plasma-workspace` | **Verified Present** | Active notification model & dismissal |
-| `org.kde.networkmanager` | `plasma-nm` | **Verified Present** | Wi-Fi connection, SSID, signal strength |
+| `org.kde.plasma.networkmanagement` | `plasma-nm` | **Verified Present** | Wi-Fi connection, SSID, signal strength |
 | `org.kde.bluezqt` | `bluez-qt` | **Verified Present** | Bluetooth adapter status, connected devices |
 | `org.kde.plasma.private.battery` | `plasma-workspace` | **Verified Present** | Power management, AC status, percentage |
-| `org.kde.plasma.private.clipboard` | `plasma-workspace` | **Verified Present** | Klipper clipboard integration |
+| Klipper D-Bus | `plasma-workspace` | Bridge integration | Opt-in clipboard history |
 
 ---
 
@@ -32,12 +32,11 @@ All required QML modules were verified directly against the host system at `/usr
 
 | Service Name | Object Path & Interface | Purpose | Status & Fallback |
 | :--- | :--- | :--- | :--- |
-| `org.kde.plasmashell` | `/PlasmaShell` (`evaluateScript`) | KWin script sends hover zone updates | **Standard KDE API**; fallback to local input toggle |
+| `org.kde.plasmashell` | `/PlasmaShell` (`evaluateScript`) | KWin script sends hover zone updates | Recovery depends on the specific Plasma scripting API and helper availability |
 | `org.kde.KWin` | `/Scripting` (`loadScript`, etc.) | Companion script lifecycle management | Verified working via `kpackagetool6` |
 | `org.kde.ksystemstats1` | `/org/kde/ksystemstats1` | Sensor discovery (`allSensors`) | Verified available; automatically detects hardware |
 | `org.freedesktop.Notifications` | D-Bus signal listener | Notification interception | Leverages `org.kde.notificationmanager` QML |
 | `org.freedesktop.UPower` | Device paths | Battery / AC detection | Redundant with `org.kde.plasma.private.battery` |
-| `org.kde.Solid` | Hardware device changes | USB device insertion/removal | Supported via QML Solid/KActivities or udev D-Bus |
 
 ---
 
