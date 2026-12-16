@@ -16,6 +16,8 @@ const EXPANDED_MARGIN_Y = 16;
 const CARD_W = 580, CARD_H = 560;
 let level = 0;
 let overlay = null;
+let lastGeometry = null;
+let overlays = [];
 function allWindows() {
     return workspace.windowList ? workspace.windowList() : workspace.stackingOrder;
 }
@@ -38,20 +40,39 @@ function isNotchOverlayWindow(window) {
     return Math.abs(g.y - out.y) <= 6 && g.width > 40 && g.width < out.width * 0.85 && centerDx <= 60;
 }
 function identify(window) {
-    if (isNotchOverlayWindow(window)) {
-        overlay = window;
+    if (isNotchOverlayWindow(window) && !overlays.includes(window)) {
+        overlays.push(window);
+        if (!overlay) overlay = window;
     }
 }
 allWindows().forEach(identify);
 workspace.windowAdded.connect(identify);
 workspace.windowRemoved.connect(function(window) {
+    overlays = overlays.filter(candidate => candidate !== window);
     if (overlay === window) overlay = null;
 });
 
-function send(v) {
+function sameGeometry(first, second) {
+    return !!first && !!second && first.x === second.x && first.y === second.y &&
+        first.width === second.width && first.height === second.height;
+}
+
+function containsPoint(geometry, point) {
+    return point.x >= geometry.x && point.x < geometry.x + geometry.width &&
+        point.y >= geometry.y && point.y < geometry.y + geometry.height;
+}
+
+function send(v, geometry) {
+    // Match the KWin logical output to the containment's Plasma screen.
+    const target = [geometry.x, geometry.y, geometry.width, geometry.height];
+    if (!target.every(Number.isFinite)) return;
     callDBus("org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell", "evaluateScript",
-        "var c=panels().concat(desktops());" +
-        "for(var i=0;i<c.length;i++){var w=c[i].widgets('io.github.wnibraj.virtualnotch');" +
+        "var c=panels().concat(desktops()), target=" + JSON.stringify(target) + ";" +
+        "for(var i=0;i<c.length;i++){if(c[i].screen<0)continue;" +
+        "var g=screenGeometry(c[i].screen);" +
+        "if(!g||Math.abs(g.x-target[0])>1||Math.abs(g.y-target[1])>1||" +
+        "Math.abs(g.width-target[2])>1||Math.abs(g.height-target[3])>1)continue;" +
+        "var w=c[i].widgets('io.github.wnibraj.virtualnotch');" +
         "for(var j=0;j<w.length;j++){w[j].currentConfigGroup=['General'];" +
         "if(Number(w[j].readConfig('hover',0))!==" + v + "){w[j].writeConfig('hover'," + v + ");w[j].reloadConfig();}}}");
 }
@@ -85,15 +106,25 @@ function computeHoverLevel(p, g, bounds, currentLevel) {
 }
 
 function check() {
-    if (!overlay) {
-        allWindows().forEach(identify);
-    }
-    const p = workspace.cursorPos;
-    const out = overlay ? overlay.output : workspace.activeScreen;
-    if (!out) return;
+    if (!overlays.length) allWindows().forEach(identify);
+
+    const point = workspace.cursorPos;
+    const outputs = workspace.screens || [];
+    const output = Array.from(outputs).find(screen => containsPoint(screen.geometry, point)) ||
+        (overlay && overlay.output) || workspace.activeScreen;
+    if (!output) return;
+
+    const geometry = output.geometry;
+    overlay = overlays.find(candidate => candidate.output && sameGeometry(candidate.output.geometry, geometry)) || null;
+    const movedToOtherOutput = !sameGeometry(lastGeometry, geometry);
+    if (movedToOtherOutput && lastGeometry && level !== 0) send(0, lastGeometry);
+
     const bounds = overlay ? overlay.frameGeometry : null;
-    const now = computeHoverLevel(p, out.geometry, bounds, level);
-    if (now !== level) { level = now; send(now); }
+    const next = computeHoverLevel(point, geometry, bounds, movedToOtherOutput ? 0 : level);
+    if (movedToOtherOutput || next !== level) send(next, geometry);
+    level = next;
+    lastGeometry = { x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height };
 }
 
 workspace.cursorPosChanged.connect(check);
+if (workspace.screensChanged) workspace.screensChanged.connect(check);

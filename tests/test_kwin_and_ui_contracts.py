@@ -129,6 +129,40 @@ layerNotch.frameGeometry = { x: 739, y: 0, width: 442, height: 320 };
 sandbox.workspace.cursorPos = { x: 1050, y: 95 };
 sandbox._onMove();
 assert.strictEqual(sandbox.sandbox_state().level, 3);
+// 11. Leaving a negative-origin output clears only that output's widgets.
+// Moving onto another top edge must use its own geometry and dwell state.
+const rightOutput = layerNotch.output;
+const leftOutput = { geometry: { x: -1280, y: 0, width: 1280, height: 1024 } };
+const leftNotch = {
+    caption: "Virtual Notch Capsule", output: leftOutput,
+    frameGeometry: { x: -713, y: 0, width: 146, height: 34 },
+};
+sandbox.workspace.screens = [leftOutput, rightOutput];
+sandbox.identify(leftNotch);
+sandbox.workspace.cursorPos = { x: -640, y: 1 };
+const previousCalls = calls.length;
+sandbox._onMove();
+assert.strictEqual(calls.length, previousCalls + 2);
+assert.strictEqual(sandbox.sandbox_state().overlay, leftNotch);
+
+function applet() {
+    return {
+        writes: [],
+        readConfig() { return 2; },
+        writeConfig(key, val) { this.writes.push([key, val]); },
+        reloadConfig() {},
+    };
+}
+const applets = [applet(), applet()];
+const containments = applets.map((widget, screen) => ({ screen, widgets: () => [widget] }));
+const routing = {
+    panels: () => containments,
+    desktops: () => [],
+    screenGeometry: (id) => [leftOutput, rightOutput][id].geometry,
+};
+for (const call of calls.slice(-2)) vm.runInNewContext(call.script, routing);
+assert.deepStrictEqual(applets[0].writes, [["hover", 3]]);
+assert.deepStrictEqual(applets[1].writes, [["hover", 0]]);
 console.log("KWIN_JS_OK");
 """
         res = subprocess.run([node, "-e", harness, KWIN_JS], capture_output=True, text=True, check=True)
@@ -169,7 +203,7 @@ class TestQmlUiAndSchemaContracts(unittest.TestCase):
         main_qml = self._read_ui("main.qml")
         self.assertIn("leaveCloseTimer", main_qml)
         self.assertIn("cardHovered", main_qml)
-        self.assertIn("shrinkWindowTimer", main_qml)
+        self.assertIn("shrinkWindowTimer", self._read_ui("platform/WaylandOverlay.qml"))
 
         telemetry = self._read_ui("TelemetryPanel.qml")
         self.assertNotIn("(panel.width - 37) / 2", telemetry)
