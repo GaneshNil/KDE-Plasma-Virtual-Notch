@@ -59,6 +59,30 @@ except ImportError:
     dbus = None
 
 
+def default_wallpaper_dir():
+    explicit = os.environ.get("VIRTUALNOTCH_WALLPAPER_DIR")
+    if explicit:
+        return os.path.expanduser(explicit)
+    home = Path.home()
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+    pictures = home / "Pictures"
+    try:
+        for line in (config / "user-dirs.dirs").read_text(encoding="utf-8").splitlines():
+            key, _, value = line.partition("=")
+            value = value.strip()
+            if key.strip() != "XDG_PICTURES_DIR" or not (value.startswith('"') and value.endswith('"')):
+                continue
+            path = value[1:-1].replace(r"\$", "$").replace(r'\"', '"').replace("\\\\", "\\")
+            if path.startswith("$HOME/"):
+                path = str(home / path[len("$HOME/"):])
+            if Path(path).is_absolute():
+                pictures = Path(path)
+            break
+    except (OSError, UnicodeError):
+        pass
+    return str(pictures / "Wallpapers")
+
+
 class BridgeAlreadyRunningError(RuntimeError):
     """Raised when another bridge instance already holds the kernel instance lock."""
 
@@ -68,11 +92,7 @@ class BridgeConfig:
     """Isolated runtime configuration for the control bridge (no import-time side effects)."""
 
     port: int = DEFAULT_PORT
-    wallpaper_dir: str = field(
-        default_factory=lambda: os.path.expanduser(
-            os.environ.get("VIRTUALNOTCH_WALLPAPER_DIR", "~/Pictures/Wallpapers")
-        )
-    )
+    wallpaper_dir: str = field(default_factory=default_wallpaper_dir)
     set_wallpaper_script: str = field(
         default_factory=lambda: os.path.expanduser(
             os.environ.get("VIRTUALNOTCH_WALLPAPER_SCRIPT", "~/bin/set-dynamic-wallpaper.sh")
@@ -426,35 +446,10 @@ def get_wallpapers(config):
 
 
 def _desktop_subprocess_env():
-    """Return environment with desktop display vars and common user bin dirs for Plasma tools."""
+    """Use the display and bus selected by the graphical session."""
     env = os.environ.copy()
-    home = os.path.expanduser("~")
-    path_parts = [p for p in env.get("PATH", "").split(os.pathsep) if p]
-    for bin_dir in (os.path.join(home, ".local", "bin"), os.path.join(home, ".cargo", "bin")):
-        if os.path.isdir(bin_dir) and bin_dir not in path_parts:
-            path_parts.insert(0, bin_dir)
-    env["PATH"] = os.pathsep.join(path_parts)
-
-    if not env.get("WAYLAND_DISPLAY"):
-        xdg_rt = env.get("XDG_RUNTIME_DIR", "")
-        if xdg_rt and os.path.isdir(xdg_rt):
-            try:
-                for entry in sorted(os.listdir(xdg_rt)):
-                    if entry.startswith("wayland-") and not entry.endswith(".lock"):
-                        env["WAYLAND_DISPLAY"] = entry
-                        break
-            except OSError:
-                pass
-    if env.get("WAYLAND_DISPLAY") and not env.get("QT_QPA_PLATFORM"):
-        env["QT_QPA_PLATFORM"] = "wayland"
-    if not env.get("DISPLAY") and os.path.isdir("/tmp/.X11-unix"):
-        try:
-            for entry in sorted(os.listdir("/tmp/.X11-unix")):
-                if entry.startswith("X") and entry[1:].isdigit():
-                    env["DISPLAY"] = f":{entry[1:]}"
-                    break
-        except OSError:
-            pass
+    if env.get("XDG_SESSION_TYPE") == "wayland" and env.get("WAYLAND_DISPLAY"):
+        env.setdefault("QT_QPA_PLATFORM", "wayland")
     return env
 
 

@@ -17,6 +17,10 @@ Kirigami.FormLayout {
     property alias cfg_activityDurationMs: activitySpin.value
     property alias cfg_slideAwayEnabled: slideAwayCheck.checked
     property alias cfg_weatherCity: cityField.text
+    property alias cfg_gpuSensor: gpuSensor.text
+    property alias cfg_batterySensor: batterySensor.text
+    property alias cfg_fanSensor: fanSensor.text
+    property alias cfg_ssdSensor: ssdSensor.text
 
     Kirigami.Separator { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Geometry (px)" }
 
@@ -82,5 +86,28 @@ Kirigami.FormLayout {
         id: cityField
         Kirigami.FormData.label: "Weather City:"
         placeholderText: "e.g. Tokyo, London"
+    }
+
+    Kirigami.Separator { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Sensor overrides" }
+
+    QQC2.TextField {
+        id: gpuSensor
+        Kirigami.FormData.label: "GPU sensor group:"
+        placeholderText: "Automatic"
+    }
+    QQC2.TextField {
+        id: batterySensor
+        Kirigami.FormData.label: "Battery sensor group:"
+        placeholderText: "Automatic"
+    }
+    QQC2.TextField {
+        id: fanSensor
+        Kirigami.FormData.label: "Fan sensor ID:"
+        placeholderText: "Automatic"
+    }
+    QQC2.TextField {
+        id: ssdSensor
+        Kirigami.FormData.label: "Storage temperature sensor ID:"
+        placeholderText: "Automatic"
     }
 }
