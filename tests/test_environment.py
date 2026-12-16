@@ -61,3 +61,26 @@ assert.equal(scope.unique(ids.concat("power/battery_2/chargePercentage"), /^powe
 assert.equal(scope.known(["cpu/all/usage"], ["cpu/all/averageTemperature"]), "");
 """
     subprocess.run(["node", "-e", program, str(helper)], check=True)
+
+
+def test_runtime_directory_rejects_symlink_without_changing_target(tmp_path):
+    import pytest
+    from control_bridge import resolve_runtime_dir
+
+    target = tmp_path / "target"
+    target.mkdir(mode=0o755)
+    runtime = tmp_path / "runtime"
+    runtime.symlink_to(target, target_is_directory=True)
+    with pytest.raises(OSError):
+        resolve_runtime_dir(str(runtime))
+    assert target.stat().st_mode & 0o777 == 0o755
+
+
+def test_wallpaper_hook_requires_explicit_configuration(monkeypatch, tmp_path):
+    from control_bridge import BridgeConfig
+
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("VIRTUALNOTCH_WALLPAPER_SCRIPT", raising=False)
+    assert BridgeConfig().set_wallpaper_script is None
+    monkeypatch.setenv("VIRTUALNOTCH_WALLPAPER_SCRIPT", "~/wallpaper-hook")
+    assert BridgeConfig().set_wallpaper_script == str(tmp_path / "wallpaper-hook")

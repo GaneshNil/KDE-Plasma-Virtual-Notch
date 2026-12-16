@@ -215,7 +215,7 @@ class TestBridgeSecurityAndMilestone1(unittest.TestCase):
             self.assertEqual(os.listdir(isolated_home), [])
 
     def test_manifest_versions_match(self):
-        """Applet, KWin script, and both bridge copies match version 2.0.0 (VN-01)."""
+        """Applet and KWin manifests match the single bridge implementation."""
         with open(os.path.join(REPO_ROOT, "package", "metadata.json"), "r", encoding="utf-8") as fp:
             applet_meta = json.load(fp)
         with open(os.path.join(REPO_ROOT, "kwin-script", "metadata.json"), "r", encoding="utf-8") as fp:
@@ -223,10 +223,7 @@ class TestBridgeSecurityAndMilestone1(unittest.TestCase):
         self.assertEqual(applet_meta["KPlugin"]["Version"], control_bridge.VERSION)
         self.assertEqual(kwin_meta["KPlugin"]["Version"], control_bridge.VERSION)
 
-        with open(os.path.join(REPO_ROOT, "backend", "control_bridge.py"), "rb") as f1, open(
-            os.path.join(REPO_ROOT, "package", "backend", "control_bridge.py"), "rb"
-        ) as f2:
-            self.assertEqual(f1.read(), f2.read())
+        self.assertFalse(os.path.exists(os.path.join(REPO_ROOT, "package", "backend", "control_bridge.py")))
 
     # ----------------- VN-02: Kernel Lock, No PID Signaling -----------------
     def test_kernel_flock_prevents_second_instance_without_signals(self):

@@ -51,14 +51,15 @@ BaseModule {
         if (!moduleEnabled) { activeApps = []; return; }
         const monitors = {};
         for (let i = 0; i < sourceInst.count; i++) {
-            const s = sourceInst.objectAt(i);
-            if (s && s.obj && String(s.obj.name).endsWith(".monitor")) monitors[s.obj.index] = true;
+            const source = sourceInst.objectAt(i);
+            const object = source ? source["obj"] : null;
+            if (object && String(object.name).endsWith(".monitor")) monitors[object.index] = true;
         }
         const apps = [];
         for (let i = 0; i < outInst.count; i++) {
-            const d = outInst.objectAt(i);
-            if (!d || !d.obj) continue;
-            const o = d.obj;
+            const stream = outInst.objectAt(i);
+            const o = stream ? stream["obj"] : null;
+            if (!o) continue;
             if (o.virtualStream || o.corked || monitors[o.deviceIndex]) continue;
             const p = o.properties || {};
             const n = appName(o);

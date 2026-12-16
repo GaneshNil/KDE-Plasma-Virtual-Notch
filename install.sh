@@ -126,14 +126,14 @@ fi
 # ---------------------------------------------------------------- stage & backup
 say "Staging release artifacts in temporary directory"
 cp -a "$HERE/package" "$STAGE_DIR/package"
-mkdir -p "$STAGE_DIR/package/backend"
-cp -f "$HERE/backend/control_bridge.py" "$STAGE_DIR/package/backend/control_bridge.py"
-chmod +x "$STAGE_DIR/package/backend/control_bridge.py"
+mkdir -p "$STAGE_DIR/backend"
+cp -f "$HERE/backend/control_bridge.py" "$STAGE_DIR/backend/control_bridge.py"
+chmod +x "$STAGE_DIR/backend/control_bridge.py"
 cp -a "$HERE/kwin-script" "$STAGE_DIR/kwin-script"
 
 # Verify staged bridge script syntax & --health before touching live files
-python3 -m py_compile "$STAGE_DIR/package/backend/control_bridge.py"
-python3 "$STAGE_DIR/package/backend/control_bridge.py" --health >/dev/null
+python3 -m py_compile "$STAGE_DIR/backend/control_bridge.py"
+python3 "$STAGE_DIR/backend/control_bridge.py" --health >/dev/null
 
 # Snapshot existing live deployment for rollback
 [ -d "$PLASMOID_DIR" ] && cp -a "$PLASMOID_DIR" "$BACKUP_DIR/plasmoid"
@@ -146,7 +146,7 @@ DEPLOYMENT_STARTED=1
 # ---------------------------------------------------------------- install bridge binary
 say "Installing control bridge binary to $VIRTUALNOTCH_BIN_DIR"
 mkdir -p "$VIRTUALNOTCH_BIN_DIR"
-cp -f "$STAGE_DIR/package/backend/control_bridge.py" "$VIRTUALNOTCH_BIN_DIR/control_bridge.py"
+cp -f "$STAGE_DIR/backend/control_bridge.py" "$VIRTUALNOTCH_BIN_DIR/control_bridge.py"
 chmod +x "$VIRTUALNOTCH_BIN_DIR/control_bridge.py"
 
 mkdir -p "$DATA_HOME/plasma/plasmoids"

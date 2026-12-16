@@ -31,6 +31,7 @@ import secrets
 import shutil
 import signal
 import socket
+import stat
 import subprocess
 import sys
 import threading
@@ -93,10 +94,9 @@ class BridgeConfig:
 
     port: int = DEFAULT_PORT
     wallpaper_dir: str = field(default_factory=default_wallpaper_dir)
-    set_wallpaper_script: str = field(
-        default_factory=lambda: os.path.expanduser(
-            os.environ.get("VIRTUALNOTCH_WALLPAPER_SCRIPT", "~/bin/set-dynamic-wallpaper.sh")
-        )
+    set_wallpaper_script: str | None = field(
+        default_factory=lambda: os.path.expanduser(os.environ["VIRTUALNOTCH_WALLPAPER_SCRIPT"])
+        if os.environ.get("VIRTUALNOTCH_WALLPAPER_SCRIPT") else None
     )
     plasma_config: str = field(
         default_factory=lambda: os.path.join(
@@ -185,42 +185,40 @@ def _bus_lock(bus_provider, kind):
 
 
 # ----------------- Security: Token & Runtime Path -----------------
-def resolve_runtime_dir(explicit_dir=None):
-    """
-    Resolve a single owner-only (0700) runtime directory for lock and token storage.
-    Prefers XDG_RUNTIME_DIR/virtualnotch, falling back to XDG_STATE_HOME/virtualnotch.
-    """
-    if explicit_dir:
-        os.makedirs(explicit_dir, mode=0o700, exist_ok=True)
-        os.chmod(explicit_dir, 0o700)
-        if os.stat(explicit_dir).st_uid != os.getuid():
-            raise RuntimeError("Explicit runtime directory is not owned by current user")
-        return explicit_dir
+def _prepare_private_directory(path):
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        if os.fstat(fd).st_uid != os.getuid():
+            raise PermissionError("Directory owner differs from the current user")
+        os.fchmod(fd, 0o700)
+    finally:
+        os.close(fd)
+    return path
 
-    uid = os.getuid()
-    candidates = []
+
+def resolve_runtime_dir(explicit_dir=None):
+    """Resolve an owner-only runtime directory without following its final symlink."""
+    if explicit_dir:
+        return _prepare_private_directory(explicit_dir)
+
     xdg_runtime = os.environ.get("XDG_RUNTIME_DIR")
-    if xdg_runtime and os.path.isdir(xdg_runtime):
+    xdg_state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
+    candidates = []
+    if xdg_runtime and os.path.isabs(xdg_runtime):
         try:
-            if os.stat(xdg_runtime).st_uid == uid:
+            runtime = os.lstat(xdg_runtime)
+            if stat.S_ISDIR(runtime.st_mode) and runtime.st_uid == os.getuid():
                 candidates.append(os.path.join(xdg_runtime, "virtualnotch"))
         except OSError:
             pass
-
-    xdg_state = os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state")
     candidates.append(os.path.join(xdg_state, "virtualnotch"))
 
     for target in candidates:
         try:
-            os.makedirs(target, mode=0o700, exist_ok=True)
-            os.chmod(target, 0o700)
-            st = os.stat(target)
-            if st.st_uid != uid:
-                continue
-            return target
+            return _prepare_private_directory(target)
         except OSError:
             continue
-
     raise RuntimeError("Could not create an owner-only runtime directory for Virtual Notch bridge")
 
 
@@ -261,16 +259,22 @@ def acquire_instance_lock(runtime_dir):
     Returns (fd, lock_path) on success, raises BridgeAlreadyRunningError if locked.
     """
     lock_path = os.path.join(runtime_dir, "bridge.lock")
-    flags = os.O_RDWR | os.O_CREAT
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK
     fd = os.open(lock_path, flags, 0o600)
     try:
-        os.chmod(lock_path, 0o600)
+        info = os.fstat(fd)
+        if info.st_uid != os.getuid() or not stat.S_ISREG(info.st_mode):
+            raise PermissionError("Lock must be a regular file owned by the current user")
+        os.fchmod(fd, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except (BlockingIOError, OSError) as exc:
+    except BlockingIOError as exc:
         os.close(fd)
         raise BridgeAlreadyRunningError(
             f"Another bridge instance already holds lock {lock_path}"
         ) from exc
+    except OSError:
+        os.close(fd)
+        raise
 
     try:
         os.ftruncate(fd, 0)
@@ -400,7 +404,7 @@ def set_wallpaper_directory(raw_path, config):
 
     config.set_wallpaper_dir(canonical)
     save_persisted_wallpaper_dir(config)
-    logger.info(f"Wallpaper directory switched to {canonical}")
+    logger.info("Wallpaper directory updated")
     return {
         "ok": True,
         "wallpaper_dir": canonical,
@@ -485,7 +489,7 @@ def set_wallpaper_image(image_path, config):
             allowed_base == os.sep or canonical_target.startswith(allowed_base + os.sep)
         )
         if common != allowed_base or not in_subtree:
-            logger.warning(f"Forbidden wallpaper path access attempted: {image_path}")
+            logger.warning("Rejected wallpaper outside the chosen directory")
             return {"ok": False, "error": "path_outside_allowed_directory"}, 403
 
         ext = os.path.splitext(canonical_target)[1].lower()
@@ -499,7 +503,7 @@ def set_wallpaper_image(image_path, config):
         apply_bin = shutil.which("plasma-apply-wallpaperimage", path=sub_env.get("PATH")) or "/usr/bin/plasma-apply-wallpaperimage"
         has_apply_bin = os.path.isfile(apply_bin)
 
-        if os.path.isfile(config.set_wallpaper_script):
+        if config.set_wallpaper_script and os.path.isfile(config.set_wallpaper_script):
             proc = subprocess.run(
                 ["/usr/bin/bash", config.set_wallpaper_script, canonical_target],
                 timeout=15,
@@ -508,7 +512,7 @@ def set_wallpaper_image(image_path, config):
                 env=sub_env,
             )
             if proc.returncode != 0:
-                logger.warning(f"Wallpaper hook script failed (code {proc.returncode}): {proc.stderr.strip()}")
+                logger.warning("Wallpaper hook failed (exit status %s)", proc.returncode)
                 if not has_apply_bin:
                     return {"ok": False, "error": "script_execution_failed"}, 500
             if has_apply_bin:
@@ -516,18 +520,18 @@ def set_wallpaper_image(image_path, config):
                 res = subprocess.run([apply_bin, canonical_target], timeout=10, capture_output=True, text=True, env=sub_env)
                 if res.returncode != 0:
                     if proc.returncode == 0:
-                        logger.warning(f"plasma-apply-wallpaperimage exited {res.returncode}: {res.stderr.strip()}")
+                        logger.warning("Plasma wallpaper tool failed (exit status %s)", res.returncode)
                     else:
-                        return {"ok": False, "error": f"plasma_apply_failed: {res.stderr.strip()}"}, 500
-            logger.info(f"Wallpaper successfully set to {canonical_target}")
+                        return {"ok": False, "error": "plasma_apply_failed"}, 500
+            logger.info("Wallpaper applied")
             return {"ok": True, "path": canonical_target}, 200
 
         if has_apply_bin:
             res = subprocess.run([apply_bin, canonical_target], timeout=10, capture_output=True, text=True, env=sub_env)
             if res.returncode == 0:
-                logger.info(f"Wallpaper successfully set to {canonical_target}")
+                logger.info("Wallpaper applied")
                 return {"ok": True, "path": canonical_target, "method": "plasma-apply-wallpaperimage"}, 200
-            return {"ok": False, "error": f"plasma_apply_failed: {res.stderr.strip()}"}, 500
+            return {"ok": False, "error": "plasma_apply_failed"}, 500
         return {"ok": False, "error": "wallpaper_script_unavailable"}, 503
 
     except subprocess.TimeoutExpired:
@@ -885,6 +889,7 @@ class ThreadedHTTPServer(HTTPServer):
         self._token_lock = threading.Lock()
         self.session_token = session_token
         self._executor = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="bridge-http")
+        self._request_slots = threading.BoundedSemaphore(2 * max_workers)
         super().__init__(server_address, RequestHandlerClass)
 
     def _process_request_thread(self, request, client_address):
@@ -893,10 +898,20 @@ class ThreadedHTTPServer(HTTPServer):
         except Exception:
             self.handle_error(request, client_address)
         finally:
-            self.shutdown_request(request)
+            try:
+                self.shutdown_request(request)
+            finally:
+                self._request_slots.release()
 
     def process_request(self, request, client_address):
-        self._executor.submit(self._process_request_thread, request, client_address)
+        if not self._request_slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            self._executor.submit(self._process_request_thread, request, client_address)
+        except RuntimeError:
+            self._request_slots.release()
+            self.shutdown_request(request)
 
     def server_close(self):
         try:
