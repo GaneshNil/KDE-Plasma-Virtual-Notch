@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APPLET = "io.github.wnibraj.virtualnotch"
 KWIN = "virtualnotch"
 AUDIO_TOOLING = {
+    "AudioImports.qml": {"Volume.SinkModel", "Volume.SourceModel", "Volume.SourceOutputModel"},
     "AudioModule.qml": {"Vol.SinkModel", "Vol.SourceModel"},
     "MicrophoneModule.qml": {"Vol.SourceModel", "Vol.SourceOutputModel"},
 }

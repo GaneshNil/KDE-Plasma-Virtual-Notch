@@ -1,5 +1,5 @@
 Name:           virtualnotch
-Version:        2.0.0
+Version:        2.1.0
 Release:        1
 Summary:        Dynamic Island overlay for KDE Plasma Wayland
 License:        GPL-2.0-or-later
@@ -8,7 +8,7 @@ Source0:        virtualnotch-%{version}.tar.gz
 BuildArch:      noarch
 BuildRequires:  systemd-rpm-macros
 Requires:       python3 >= 3.10
-Requires:       plasma6-workspace
+Requires:       plasma6-workspace >= 6.6
 Requires:       plasma6-kwin
 Requires:       plasma6-layer-shell-qt
 Requires:       qt6-declarative-imports

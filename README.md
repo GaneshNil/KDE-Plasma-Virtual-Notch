@@ -5,11 +5,11 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/KDE%20Plasma-6-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6">
-  <img src="https://img.shields.io/badge/Wayland-Supported-FCC624?style=flat-square&logo=wayland&logoColor=black" alt="Wayland">
+  <img src="https://img.shields.io/badge/KDE%20Plasma-6%20Wayland-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6">
+  <img src="https://img.shields.io/badge/Wayland-Candidate-FCC624?style=flat-square&logo=wayland&logoColor=black" alt="Wayland">
   <img src="https://img.shields.io/badge/Qt-6-41CD52?style=flat-square&logo=qt&logoColor=white" alt="Qt 6">
   <img src="https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
-  <img src="https://img.shields.io/badge/Version-2.0.0-blueviolet?style=flat-square" alt="Version">
+  <img src="https://img.shields.io/badge/Version-2.1.0-blueviolet?style=flat-square" alt="Version">
   <img src="https://img.shields.io/badge/License-GPL--2.0%2B-blue?style=flat-square" alt="License">
 </p>
 
@@ -144,97 +144,27 @@ Individual operations depend on the installed KDE services, permissions and hard
 
 ## Installation
 
-### Requirements
+The release candidate targets KDE Plasma 6.6 LTS and 6.8 on Wayland.
+See the [compatibility matrix](docs/compatibility.md) for the exact
+configurations tested.
 
-| Requirement | Details |
-|---|---|
-| Desktop environment | KDE Plasma 6 |
-| Display server | Wayland |
-| Qt | Qt 6 matching your Plasma build. The minimum verified combination is pending. |
-| Backend | Python 3 |
-| Service manager | `systemd` user services |
-| Hardware controls | `python3-dbus` and supported system services |
-| Package manager | `kpackagetool6` |
-| Configuration utility | `kwriteconfig6` |
-| D-Bus utility | `busctl` |
-
-Required Plasma components include:
-
-- `layer-shell-qt`
-- `libksysguard`
-- `ksystemstats`
-- `plasma-pa`
-- `plasma-workspace`
-
-Additional KDE networking, Bluetooth, power management and notification components are required for their corresponding features.
-
-Package names may vary between Linux distributions.
-
-### Step 1 — Clone the repository
+Extract the combined archive or open the source checkout in your Plasma
+session. For a rootless installation, run:
 
 ```bash
-git clone https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch.git
-cd KDE-Plasma-Virtual-Notch
-```
-
-Check your session before running the installer.
-
-### Step 2 — Verify your desktop session
-
-```bash
-echo "$XDG_SESSION_TYPE"
-```
-
-Expected output:
-
-```text
-wayland
-```
-
-### Step 3 — Install the Dynamic Island
-
-```bash
+./install.sh --check
+./install.sh --dry-run
 ./install.sh
 ```
 
-Run the installer from a terminal inside your active KDE Plasma session.
+Open KDE’s widget picker and add **Virtual Notch Dynamic Island** to a panel
+or desktop on the intended output. Confirm that **Virtual Notch hover** is
+enabled under System Settings → Window Management → KWin Scripts. Keep the
+applet instance when upgrading and run `./install.sh --update` from the new
+bundle. The applet settings let you enable weather and choose your city.
 
-The installer:
-
-- Installs the widget for the current user.
-- Installs the KWin helper script.
-- Checks required utilities.
-- Detects available hardware sensors.
-- Performs backend compilation and health checks.
-- Configures the user-level backend service.
-- Includes rollback mechanisms for installation failures.
-
-The installation script does not require root privileges.
-
-### Optional — Enable weather
-
-```bash
-./install.sh --city "Your City"
-```
-
-Replace the city with your preferred location.
-
-To disable weather:
-
-```bash
-./install.sh --city ""
-```
-
-### Update
-
-From the existing repository directory:
-
-```bash
-git pull --ff-only
-./install.sh
-```
-
-Review the latest changes before updating.
+The [installation guide](docs/installation.md) covers dependencies, distro
+packages, optional bridge setup and project-only recovery.
 
 ## Usage
 
@@ -294,44 +224,15 @@ flowchart TD
 
 ### Project structure
 
-```text
-plasma-virtual-notch/
-├── backend/
-│   ├── control_bridge.py
-│   └── virtualnotch-bridge.service
-├── package/
-│   ├── metadata.json
-│   ├── backend/
-│   │   └── control_bridge.py
-│   └── contents/
-│       ├── config/
-│       │   └── main.xml
-│       └── ui/
-│           ├── main.qml
-│           ├── Island.qml
-│           ├── StatsCard.qml
-│           ├── TelemetryPanel.qml
-│           ├── MediaPanel.qml
-│           ├── ControlsPanel.qml
-│           ├── WallpaperCard.qml
-│           ├── Equalizer.qml
-│           ├── components/
-│           ├── modules/
-│           └── icons/
-├── kwin-script/
-│   ├── metadata.json
-│   └── contents/code/
-│       └── main.js
-├── tests/
-├── docs/
-│   ├── screenshots/
-│   └── demo.gif
-├── tools/
-├── install.sh
-├── uninstall.sh
-├── LICENSE
-└── README.md
-```
+| Directory | Contents |
+| --- | --- |
+| `package/` | Plasma applet, KConfig schema, QML cards and platform adapters |
+| `kwin-script/` | KWin package and hover helper |
+| `backend/` | Python control bridge and user service |
+| `scripts/` | Capability checks, validation, package builds and transactional deployment |
+| `packaging/` | Fedora, Debian/Ubuntu, Arch and openSUSE recipes |
+| `tests/` and `tools/` | Regression suite and offscreen previews |
+| `docs/` | Installation, compatibility, verification and historical design records |
 
 ## Customization
 
@@ -408,7 +309,7 @@ Optimization strategies include:
 - Avoidance of Electron and embedded browser runtimes.
 - Hover-state and IPC optimization.
 
-Actual CPU, GPU and memory consumption varies depending on hardware, enabled modules, compositor behavior and system configuration.
+The [performance comparison](docs/verification/wayland.md#process-comparison) records the measured CPU and RSS samples.
 
 ## Security and privacy
 
@@ -431,7 +332,7 @@ Security measures include:
 
 The backend is intended for local desktop integration, not remote network access.
 
-When weather is enabled, Open-Meteo receives location information required for weather requests.
+When enabled with a city, weather sends the selected city and forecast coordinates to Open-Meteo. See the [security report](docs/verification/security.md) for the integration and privacy details.
 
 For suspected security issues, contact the maintainers privately rather than publishing credentials, authentication tokens or sensitive logs.
 
@@ -445,6 +346,7 @@ The repository includes automated regression tests covering backend functionalit
 | `test_bridge_security.py` | Authentication and security boundaries |
 | `test_install_rollback.py` | Installation and rollback |
 | `test_kwin_and_ui_contracts.py` | KWin interaction and UI contracts |
+| `test_environment.py` | Capability, sensor selection and filesystem behavior |
 | `test_thermal_state.py` | Hardware thermal state handling |
 
 ### Run automated tests
@@ -476,27 +378,19 @@ Automated tests complement real KDE runtime testing. Passing static and mocked t
 
 ## Uninstallation
 
-From the repository directory:
-
-```bash
-./uninstall.sh
-```
-
-This removes the installed Virtual Notch components and associated backend service according to the uninstall script.
-
-Review the script if you need to preserve existing widget preferences.
+Run `./uninstall.sh` for a user-level installation. Available preferences are
+saved. Use `./uninstall.sh --disable` to disable the overlay and helper, or
+`./install.sh --rollback` to restore the previous deployment. Purge is an
+explicit option and removes saved preferences and rollback data.
+See the [recovery guide](docs/installation.md#disable-recover-or-uninstall).
 
 ## Compatibility and limitations
 
-- Designed for KDE Plasma 6 on Wayland.
-- X11 is not a supported target.
-- The original project is primarily designed for a single-screen environment.
-- Multi-monitor behavior may vary.
-- Some features depend on hardware-specific sensors.
-- Media seeking depends on player capabilities.
-- System controls require their corresponding KDE or system services.
-- Distribution-specific dependency names may differ.
-- Not all features have been independently runtime-verified on every supported environment.
+The strongest desktop evidence covers Plasma 6.8.4 on isolated Wayland.
+Host hardware, compositor features and optional modules determine which
+controls are available. Use the
+[compatibility and dependency matrix](docs/compatibility.md) and
+[verification report](docs/verification/wayland.md) for the tested scope.
 
 ## Contributors
 
@@ -533,20 +427,10 @@ See [source provenance](docs/phase1/REPOSITORY_AUDIT.md#source-provenance).
 
 These contributions build on the original project and do not replace the original author's attribution.
 
-## Development roadmap
+## Release candidate
 
-Future improvements may include:
-
-- Expanded native system tray functionality.
-- Additional runtime integration tests.
-- Further accessibility verification.
-- Improved multi-monitor support.
-- More advanced contextual activity handling.
-- Additional performance optimization.
-- Further visual and interaction refinements.
-- Broader Linux distribution compatibility.
-
-Roadmap items are proposed development directions, not guarantees of currently available functionality.
+See the [change log](CHANGELOG.md), [release verification](docs/verification/release.md)
+and [contribution guide](CONTRIBUTING.md).
 
 ## Contributing
 
