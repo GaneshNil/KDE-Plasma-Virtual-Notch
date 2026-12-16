@@ -1,0 +1,23 @@
+# Maintainer: Virtual Notch maintainers <247233988+GaneshNil@users.noreply.github.com>
+pkgname=virtualnotch
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Dynamic Island overlay for KDE Plasma Wayland'
+arch=('any')
+url='https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch'
+license=('GPL-2.0-or-later')
+depends=('python' 'plasma-workspace' 'kwin' 'libplasma' 'qt6-declarative' 'layer-shell-qt' 'kirigami')
+optdepends=('python-dbus: hardware control and clipboard bridge'
+            'plasma-pa: audio and microphone control'
+            'plasma-nm: wireless controls'
+            'ksystemstats: system telemetry'
+            'bluez-qt: Bluetooth controls')
+source=("virtualnotch-${pkgver}.tar.gz")
+sha256sums=('@SHA256@')
+
+package() {
+    cd "virtualnotch-${pkgver}"
+    ./scripts/install-system-files.sh "$pkgdir" /usr/lib/virtualnotch /usr/lib/systemd/user
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}
