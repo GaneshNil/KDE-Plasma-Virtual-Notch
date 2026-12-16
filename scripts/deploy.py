@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import fcntl
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import signal
@@ -320,6 +321,8 @@ class Deployment:
     def check_package(self, name, source=None):
         folder = source or self.paths[name]
         if not folder.exists():
+            if source:
+                raise DeploymentError(f"Missing package source: {folder}")
             return
         expected = PACKAGES[name][1]
         manifest = json.loads(owned(folder / "metadata.json").read_text())
@@ -385,8 +388,15 @@ class Deployment:
                 raise DeploymentError(f"{tool} is required")
         if os.environ.get("XDG_SESSION_TYPE") not in ("wayland", None, ""):
             raise DeploymentError("The native overlay requires a Plasma Wayland session")
+        installed = run(str(ROOT / "scripts/check-environment.sh"), "--plasma-version").stdout.strip()
+        version = re.search(r"(?<![0-9])([0-9]+)\.([0-9]+)", installed)
+        if version and not (int(version[1]) == 6 and int(version[2]) >= 6):
+            raise DeploymentError(f"Plasma {installed} is outside the candidate’s minimum Plasma 6.6 requirement")
         if args.dry_run:
-            print("Dry run: stage and verify the user applet, KWin helper, and optional bridge.")
+            print("Dry run: applet, KWin helper and bridge sources validated for user deployment.")
+            print(f"Proposed user data directory: {self.data}")
+            print(f"Plasma session: {'available' if self.plasma else 'unavailable'}")
+            print(f"User service manager: {'available' if self.manager else 'unavailable'}")
             return
         with self.locked(), self.transaction(preferences=args.city is not None or args.restore_preferences) as backup:
             info = json.loads((backup / "state.json").read_text())

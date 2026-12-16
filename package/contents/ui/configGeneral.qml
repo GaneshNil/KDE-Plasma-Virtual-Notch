@@ -15,6 +15,7 @@ Kirigami.FormLayout {
 
     property alias cfg_dwellTimeMs: dwellSpin.value
     property alias cfg_activityDurationMs: activitySpin.value
+    property alias cfg_overlayEnabled: overlayEnabled.checked
     property alias cfg_slideAwayEnabled: slideAwayCheck.checked
     property alias cfg_weatherCity: cityField.text
     property alias cfg_gpuSensor: gpuSensor.text
@@ -61,6 +62,12 @@ Kirigami.FormLayout {
     }
 
     Kirigami.Separator { Kirigami.FormData.isSection: true; Kirigami.FormData.label: "Interaction & Timing" }
+
+    QQC2.CheckBox {
+        id: overlayEnabled
+        Kirigami.FormData.label: "Overlay:"
+        text: "Show the Virtual Notch overlay"
+    }
 
     QQC2.CheckBox {
         id: slideAwayCheck

@@ -117,7 +117,7 @@ exit 0
 
         class _HealthHandler(BaseHTTPRequestHandler):
             def do_GET(self):
-                body = json.dumps({"status": "healthy", "version": "2.0.0"}).encode("utf-8")
+                body = json.dumps({"status": "healthy", "version": "2.1.0"}).encode("utf-8")
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(body)))

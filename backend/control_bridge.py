@@ -43,7 +43,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 # ----------------- Version & Constants -----------------
-VERSION = "2.0.0"
+VERSION = "2.1.0"
 DEFAULT_PORT = 19842
 MAX_BODY_BYTES = 16384  # 16 KiB maximum payload
 ALLOWED_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".jxl", ".avif", ".bmp"}
