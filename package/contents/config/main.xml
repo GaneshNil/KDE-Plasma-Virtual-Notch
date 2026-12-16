@@ -28,6 +28,7 @@
       <default>26</default>
     </entry>
 
+    <entry name="overlayEnabled" type="Bool"><default>true</default></entry>
     <entry name="activeTab" type="Int"><default>-1</default></entry>
     <entry name="toggleCommand" type="String"><default></default></entry>
     <entry name="wallpaperFavorites" type="StringList"><default></default></entry>

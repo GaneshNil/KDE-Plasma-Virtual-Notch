@@ -3,15 +3,17 @@ Description=KDE Dynamic Island Control Bridge
 Documentation=https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch
 PartOf=graphical-session.target
 After=graphical-session.target plasma-workspace-wayland.target plasma-workspace.target
-StartLimitIntervalSec=0
+StartLimitIntervalSec=60
+StartLimitBurst=4
 
 [Service]
 Type=simple
 ExecStart=%h/.local/share/virtualnotch/control_bridge.py --daemon
-Restart=always
+Restart=on-failure
 RestartSec=3
 KillMode=mixed
 TimeoutStopSec=2
+UMask=0077
 StandardOutput=journal
 StandardError=journal
 
