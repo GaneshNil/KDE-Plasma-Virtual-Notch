@@ -55,11 +55,11 @@ temperature.
 
 | Intent | Command and behavior |
 | --- | --- |
-| Emergency disable | `./uninstall.sh --disable` disables the overlay, helper and bridge. If Plasma is unavailable, it removes the user package from the search path and keeps it in the rollback snapshot. |
+| Emergency disable | `./uninstall.sh --disable` disables the overlay, helper and bridge. If Plasma is unavailable, the command keeps the applet package and preferences and disables the KWin helper. Turn off the overlay in the applet settings at your next login. If the user service manager is unavailable, stop the bridge once it is reachable. |
 | Roll back | `./install.sh --rollback` restores the previous project snapshot. It restores managed files, the KWin plugin key, unit state when systemd is available, and saved applet preferences for accessible containments. |
 | Uninstall | `./uninstall.sh` removes user-installed components. When Plasma is available it saves project applet preferences before removing project instances. Unlock widgets in KDE if Plasma refuses removal. If Plasma is unavailable, the configuration of existing instances remains in Plasma. |
 | Reinstall with saved preferences | `./install.sh --restore-preferences` reapplies the saved preferences to their accessible containments when Plasma is running. |
-| Remove all retained project settings | `./uninstall.sh --purge` removes project state and the rollback snapshot. |
+| Remove all retained project settings | `./uninstall.sh --purge` removes project state, the deployment lock and the rollback snapshot. |
 
 A recovery snapshot covers the project only and is stored in
 `${XDG_STATE_HOME:-$HOME/.local/state}/virtualnotch`. A crash or interruption

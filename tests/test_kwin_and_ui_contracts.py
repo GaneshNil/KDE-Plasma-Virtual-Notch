@@ -33,7 +33,7 @@ const sandbox = {
         stackingOrder: [],
         activeScreen: { geometry: { x: 1920, y: 0, width: 1920, height: 1080 } },
         cursorPos: { x: 0, y: 500 },
-        windowAdded: { connect() {} },
+        windowAdded: { connect(fn) { sandbox._onAdded = fn; } },
         windowRemoved: { connect(fn) { sandbox._onRemoved = fn; } },
         cursorPosChanged: { connect(fn) { sandbox._onMove = fn; } },
     },
@@ -120,6 +120,7 @@ const layerNotch = {
     frameGeometry: { x: 739, y: 0, width: 442, height: 34 },
 };
 sandbox.workspace.stackingOrder = [topPanel, layerNotch];
+sandbox.workspace.screens = [layerNotch.output];
 sandbox.workspace.cursorPos = { x: 960, y: 1 };
 sandbox._onMove();
 assert.strictEqual(sandbox.sandbox_state().overlay, layerNotch);
@@ -134,11 +135,16 @@ assert.strictEqual(sandbox.sandbox_state().level, 3);
 const rightOutput = layerNotch.output;
 const leftOutput = { geometry: { x: -1280, y: 0, width: 1280, height: 1024 } };
 const leftNotch = {
-    caption: "Virtual Notch Capsule", output: leftOutput,
-    frameGeometry: { x: -713, y: 0, width: 146, height: 34 },
+    caption: "", resourceName: "plasmashell", skipTaskbar: true, skipPager: true,
+    output: {}, frameGeometry: { x: 0, y: 0, width: 0, height: 0 },
 };
 sandbox.workspace.screens = [leftOutput, rightOutput];
-sandbox.identify(leftNotch);
+// windowAdded can fire before the compositor publishes the second layer surface's geometry.
+sandbox._onAdded(leftNotch);
+sandbox.workspace.stackingOrder.push(leftNotch);
+assert.strictEqual(sandbox.sandbox_state().overlay, layerNotch);
+leftNotch.output = leftOutput;
+leftNotch.frameGeometry = { x: -713, y: 0, width: 146, height: 34 };
 sandbox.workspace.cursorPos = { x: -640, y: 1 };
 const previousCalls = calls.length;
 sandbox._onMove();
@@ -163,9 +169,23 @@ const routing = {
 for (const call of calls.slice(-2)) vm.runInNewContext(call.script, routing);
 assert.deepStrictEqual(applets[0].writes, [["hover", 3]]);
 assert.deepStrictEqual(applets[1].writes, [["hover", 0]]);
+// Leaving an active output for an idle output sends only the reset.
+const beforeIdle = calls.length;
+sandbox.workspace.cursorPos = { x: 960, y: 800 };
+sandbox._onMove();
+assert.strictEqual(calls.length, beforeIdle + 1);
+assert(calls.at(-1).script.includes(JSON.stringify([-1280, 0, 1280, 1024])));
+assert(calls.at(-1).script.includes("writeConfig('hover',0)"));
+// Idle monitor crossings send no evaluateScript calls.
+for (const x of [-640, 960, -640, 960]) {
+    sandbox.workspace.cursorPos = { x, y: 800 };
+    sandbox._onMove();
+}
+assert.strictEqual(calls.length, beforeIdle + 1);
 console.log("KWIN_JS_OK");
 """
-        res = subprocess.run([node, "-e", harness, KWIN_JS], capture_output=True, text=True, check=True)
+        res = subprocess.run([node, "-e", harness, KWIN_JS], capture_output=True, text=True)
+        self.assertEqual(res.returncode, 0, res.stderr)
         self.assertIn("KWIN_JS_OK", res.stdout)
 
 
@@ -173,6 +193,32 @@ class TestQmlUiAndSchemaContracts(unittest.TestCase):
     def _read_ui(self, rel):
         with open(os.path.join(UI_DIR, rel), "r", encoding="utf-8") as fp:
             return fp.read()
+
+    def test_containment_output_rounding_and_mirror_identity(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js runtime not installed")
+        matcher = os.path.join(UI_DIR, "platform", "screens.js")
+        harness = r"""
+const fs = require("fs");
+const vm = require("vm");
+const assert = require("assert");
+const { matchScreen } = vm.runInNewContext(
+    fs.readFileSync(process.argv[1], "utf8") + "\n; ({ matchScreen });"
+);
+const primary = { name: "eDP-1", virtualX: 0, virtualY: 0, width: 1920, height: 1080 };
+const external = { name: "DP-1", virtualX: -1280, virtualY: 12, width: 1280, height: 1024 };
+const scaled = { x: -1279, y: 11, width: 1281, height: 1023 };
+assert.strictEqual(matchScreen([primary, external], scaled, primary.name), external);
+assert.strictEqual(matchScreen([primary, external], { ...scaled, y: 10 }, ""), null);
+const mirror = { ...primary, name: "HDMI-A-1" };
+const mirroredGeometry = { x: 0, y: 0, width: 1920, height: 1080 };
+assert.strictEqual(matchScreen([primary, mirror], mirroredGeometry, mirror.name), mirror);
+assert.strictEqual(matchScreen([primary, mirror], mirroredGeometry, ""), null);
+assert.strictEqual(matchScreen([primary], scaled, ""), primary);
+"""
+        result = subprocess.run([node, "-e", harness, matcher], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_no_controls_basic_or_orphaned_statrow(self):
         """WallpaperCard no longer uses QtQuick.Controls.Basic and orphaned StatRow.qml is removed."""
@@ -233,6 +279,20 @@ class TestQmlUiAndSchemaContracts(unittest.TestCase):
         base = self._read_ui("modules/BaseModule.qml")
         self.assertIn("onModuleEnabledChanged", base)
         self.assertIn("clearModuleEvents", base)
+
+    def test_sensor_overrides_default_to_auto_discovery(self):
+        entries = {
+            entry.get("name"): entry
+            for entry in ET.parse(MAIN_XML).iter()
+            if entry.tag.endswith("}entry") and entry.get("name", "").endswith("Sensor")
+        }
+        self.assertTrue({"gpuSensor", "batterySensor", "fanSensor", "ssdSensor"} <= entries.keys())
+        for name, entry in entries.items():
+            with self.subTest(sensor=name):
+                self.assertEqual(entry.get("type"), "String")
+                default = entry.find("{*}default")
+                self.assertIsNotNone(default)
+                self.assertIn(default.text, ("", None))
 
     def test_config_schema_declares_toggle_command(self):
         """main.xml declares toggleCommand and configAppearance disables custom accent with systemAccent."""

@@ -15,6 +15,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import "components" as Components
+import "platform/screens.js" as Screens
 
 PlasmoidItem {
     id: root
@@ -286,7 +287,6 @@ PlasmoidItem {
     readonly property bool enableNetwork: Plasmoid.configuration.enableNetwork !== undefined ? Plasmoid.configuration.enableNetwork : true
     readonly property bool enableBluetooth: Plasmoid.configuration.enableBluetooth !== undefined ? Plasmoid.configuration.enableBluetooth : true
     readonly property bool enableBattery: Plasmoid.configuration.enableBattery !== undefined ? Plasmoid.configuration.enableBattery : true
-    readonly property bool enableUsb: Plasmoid.configuration.enableUsb !== undefined ? Plasmoid.configuration.enableUsb : true
     readonly property bool enableClipboard: Plasmoid.configuration.enableClipboard !== undefined ? Plasmoid.configuration.enableClipboard : false
     readonly property bool enableWeather: Plasmoid.configuration.enableWeather !== undefined ? Plasmoid.configuration.enableWeather : true
     readonly property bool slideAwayEnabled: Plasmoid.configuration.slideAwayEnabled !== undefined ? Plasmoid.configuration.slideAwayEnabled : true
@@ -351,7 +351,7 @@ PlasmoidItem {
     }
     fullRepresentation: Item {}
     toolTipMainText: overlayReady ? "" : "Virtual Notch overlay unavailable"
-    toolTipSubText: ""
+    toolTipSubText: overlayReady ? "" : "The overlay requires Plasma 6.6+ Wayland."
 
     // ---------- Hover Logic (KWin Script Bridge) ----------
     readonly property bool hidden: hoverLevel === 1 && !open
@@ -550,15 +550,8 @@ PlasmoidItem {
     }
 
     readonly property var islandWidget: overlayLoader.item ? overlayLoader.item.island : null
-    readonly property var containmentScreen: {
-        const geometry = root.screenGeometry;
-        const screens = Qt.application.screens;
-        if (screens.length === 1) return screens[0];
-        return Array.from(screens).find(screen =>
-            screen.virtualX === geometry.x && screen.virtualY === geometry.y &&
-            Math.abs(screen.width - geometry.width) <= 1 &&
-            Math.abs(screen.height - geometry.height) <= 1) || null;
-    }
+    readonly property var containmentScreen: Screens.matchScreen(
+        Qt.application.screens, root.screenGeometry, root.Window.window?.screen?.name)
     readonly property bool overlayReady: overlayLoader.status === Loader.Ready && !!containmentScreen
 
     Loader {

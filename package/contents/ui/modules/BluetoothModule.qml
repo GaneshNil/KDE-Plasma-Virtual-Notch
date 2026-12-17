@@ -34,8 +34,8 @@ BaseModule {
     readonly property string statusText: {
         if (!isOperational || isBluetoothBlocked) return "Bluetooth Off";
         if (hasConnectedDevices) {
-            var first = connectedDevices[0];
-            var devName = (first && first.name) ? first.name : "Device";
+            const first = connectedDevices[0];
+            const devName = (first && first.name) ? first.name : "Device";
             return deviceCount > 1 ? devName + " (+" + (deviceCount - 1) + ")" : devName;
         }
         return "Bluetooth On";

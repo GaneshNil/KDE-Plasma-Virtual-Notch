@@ -6,12 +6,14 @@ pkgdesc='Dynamic Island overlay for KDE Plasma Wayland'
 arch=('any')
 url='https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch'
 license=('GPL-2.0-or-later')
-depends=('python' 'plasma-workspace>=6.6' 'kwin' 'libplasma' 'qt6-declarative' 'layer-shell-qt' 'kirigami')
+depends=('python' 'plasma-workspace>=6.6' 'kwin' 'libplasma' 'qt6-declarative' 'layer-shell-qt' 'kirigami' 'plasma5support')
 optdepends=('python-dbus: hardware control and clipboard bridge'
             'plasma-pa: audio and microphone control'
             'plasma-nm: wireless controls'
             'ksystemstats: system telemetry'
-            'bluez-qt: Bluetooth controls')
+            'bluez-qt: Bluetooth controls'
+            'kcmutils: KDE settings QML components'
+            'powerdevil: brightness and power profile controls')
 source=("virtualnotch-${pkgver}.tar.gz")
 sha256sums=('@SHA256@')
 

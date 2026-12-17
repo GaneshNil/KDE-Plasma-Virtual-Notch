@@ -31,8 +31,19 @@ vn_package_family() {
 
 vn_installed_version() {
     case "$(vn_package_family)" in
-        dnf|zypper)
+        dnf)
             command -v rpm >/dev/null && rpm -q --qf '%{VERSION}\n' "$1" 2>/dev/null
+            ;;
+        zypper)
+            command -v rpm >/dev/null || return 1
+            local candidate version
+            for candidate in "${@:4}"; do
+                if version=$(rpm -q --qf '%{VERSION}\n' "$candidate" 2>/dev/null); then
+                    printf '%s\n' "$version"
+                    return 0
+                fi
+            done
+            return 1
             ;;
         apt)
             command -v dpkg-query >/dev/null && dpkg-query -W -f='${Version}\n' "$2" 2>/dev/null
@@ -56,8 +67,8 @@ vn_collect_environment() {
     local qml_root
     vn_system_id /etc/os-release
     VN_SESSION=${XDG_SESSION_TYPE:-unknown}
-    VN_PLASMA_VERSION=$(vn_installed_version plasma-workspace plasma-workspace plasma-workspace) || VN_PLASMA_VERSION=unknown
-    VN_KWIN_VERSION=$(vn_installed_version kwin kwin-common kwin) || VN_KWIN_VERSION=unknown
+    VN_PLASMA_VERSION=$(vn_installed_version plasma-workspace plasma-workspace plasma-workspace plasma6-workspace) || VN_PLASMA_VERSION=unknown
+    VN_KWIN_VERSION=$(vn_installed_version kwin kwin-common kwin kwin6 plasma6-kwin) || VN_KWIN_VERSION=unknown
     VN_QT_VERSION=unknown
     qml_root=
     if command -v qtpaths6 >/dev/null; then
@@ -78,7 +89,7 @@ vn_environment_report() {
             printf 'Tool %s: unavailable\n' "$tool"
         fi
     done
-    for module in QtQuick QtQuick.Controls QtQuick.Shapes QtQuick.Effects org.kde.plasma.plasmoid org.kde.kirigami \
+    for module in QtQuick QtQuick.Controls QtQuick.Shapes QtQuick.Effects org.kde.plasma.plasmoid org.kde.kirigami org.kde.kcmutils \
         org.kde.layershell org.kde.ksysguard.sensors org.kde.plasma.plasma5support org.kde.plasma.private.volume \
         org.kde.plasma.private.mpris org.kde.notificationmanager org.kde.plasma.networkmanagement org.kde.bluezqt \
         org.kde.plasma.private.battery org.kde.plasma.private.batterymonitor org.kde.plasma.private.brightnesscontrolplugin; do

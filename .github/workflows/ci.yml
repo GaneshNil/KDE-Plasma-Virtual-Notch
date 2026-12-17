@@ -20,7 +20,8 @@ jobs:
       - name: Validate source, archives and deployment tests
         run: |
           scripts/build-native.sh
-          python3 scripts/validate.py --archives dist
+          packaging/debian/build.sh dist
+          python3 scripts/validate.py --archives dist --deb dist/virtualnotch_*_all.deb
           shellcheck --external-sources install.sh uninstall.sh scripts/{check-environment,build-native,install-system-files}.sh packaging/{arch/prepare,debian/build}.sh
           PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q -p no:cacheprovider
 

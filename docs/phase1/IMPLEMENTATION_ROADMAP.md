@@ -44,7 +44,7 @@ flowchart LR
 - [ ] Module F: Audio Master Control (volume slider, mute toggle, output sink).
 - [ ] Module G: Battery & Power Management (charging states, health, AC profile).
 - [ ] Module H: System Monitoring (CPU, GPU, RAM, Fan, NVMe SSD sensors via ksystemstats).
-- [ ] Module I: USB Storage Detection (non-privileged plug/unplug alert toasts).
+- [ ] Module I: USB storage insert/remove toasts (non-privileged). Deferred until after 2.1.0.
 - [ ] Module J: Clipboard (KDE Klipper preview with privacy toggle).
 - [ ] Module K: Clock & Weather (Open-Meteo throttled forecast with CPU temp fallback).
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Stage the system package payload in a builder-owned destination.
 set -euo pipefail
+umask 022
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 stage="${1:?Pass a package staging directory}"
 helper_dir="${2:-/usr/libexec/virtualnotch}"
@@ -13,7 +14,7 @@ case "$helper_dir:$user_unit_dir" in
 esac
 applet="$stage/usr/share/plasma/plasmoids/io.github.wnibraj.virtualnotch"
 kwin="$stage/usr/share/kwin/scripts/virtualnotch"
-install -d "$applet" "$kwin" "$stage$user_unit_dir"
+install -dm755 "$applet" "$kwin" "$stage$user_unit_dir"
 # Install sources with standard permissions independent of the checkout umask.
 find "$root/package" -type f -not -path '*/__pycache__/*' -print0 |
     while IFS= read -r -d '' file; do

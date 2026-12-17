@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as QQC
 import QtQuick.Layouts
@@ -16,6 +17,7 @@ Item {
     readonly property var notices: n.notificationModule
     readonly property var brightness: n.brightnessModule
     readonly property var bridge: n.backendBridge
+    readonly property var settingsLauncher: settingsLoader.item
     readonly property color accent: n.cAccent
 
     function profileLabel(id) {
@@ -332,8 +334,8 @@ Item {
                     text: "Display settings"
                     glyph: "video-display-symbolic"
                     detail: "System Settings ↗"
-                    enabled: !!settingsLoader.item?.hasDisplaySettings
-                    onClicked: settingsLoader.item?.open("kcm_kscreen")
+                    enabled: !!panel.settingsLauncher?.hasDisplaySettings
+                    onClicked: panel.settingsLauncher?.open("kcm_kscreen")
                 }
                 Command {
                     visible: panel.n.enableNotifications
@@ -383,13 +385,13 @@ Item {
                         wrap: true
                         checkableOption: true
                         detail: network.active ? "Connected · Disconnect" : !network.inlineSetup ? "Configure in Network Settings" : network.idle ? "Connect" : "Connection changing…"
-                        enabled: network.active || (network.idle && (network.inlineSetup || !!settingsLoader.item))
+                        enabled: network.active || (network.idle && (network.inlineSetup || !!panel.settingsLauncher))
                         selected: network.active
                         glyph: network.model.ConnectionIcon
                         onClicked: {
                             const m = network.model
                             if (network.active) panel.net?.actions.deactivateConnection(m.ConnectionPath, m.DevicePath)
-                            else if (!network.inlineSetup) settingsLoader.item?.open("kcm_networkmanagement")
+                            else if (!network.inlineSetup) panel.settingsLauncher?.open("kcm_networkmanagement")
                             else if (m.Uuid) panel.net?.actions.activateConnection(m.ConnectionPath, m.DevicePath, m.SpecificPath)
                             else if (network.personal) network.enteringPassword = !network.enteringPassword
                             else panel.net?.actions.addAndActivateConnection(m.DevicePath, m.SpecificPath)

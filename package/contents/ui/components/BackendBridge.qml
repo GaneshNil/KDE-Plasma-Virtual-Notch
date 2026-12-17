@@ -119,7 +119,7 @@ QtObject {
         }
         var waiters = bridge._tokenWaiters.slice();
         bridge._tokenWaiters = [];
-        for (var i = 0; i < waiters.length; i++) {
+        for (let i = 0; i < waiters.length; i++) {
             waiters[i](bridge.token);
         }
     }
@@ -242,7 +242,7 @@ QtObject {
                 if (!done && xhr.readyState === XMLHttpRequest.DONE) {
                     if (xhr.status === 200) {
                         try {
-                            var res = JSON.parse(xhr.responseText);
+                            const res = JSON.parse(xhr.responseText);
                             bridge.connected = true;
                             bridge.authorized = true;
                             bridge.stale = false;
@@ -331,7 +331,7 @@ QtObject {
                 if (!done && xhr.readyState === XMLHttpRequest.DONE) {
                     if (xhr.status === 200) {
                         try {
-                            var res = JSON.parse(xhr.responseText);
+                            const res = JSON.parse(xhr.responseText);
                             bridge.connected = true;
                             bridge.authorized = true;
                             bridge.stale = false;

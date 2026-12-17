@@ -111,9 +111,6 @@
     <entry name="enableBattery" type="Bool">
       <default>true</default>
     </entry>
-    <entry name="enableUsb" type="Bool">
-      <default>true</default>
-    </entry>
     <entry name="enableClipboard" type="Bool">
       <default>false</default>
     </entry>
@@ -123,7 +120,7 @@
 
     <!-- Hardware Sensors & Location -->
     <entry name="gpuSensor" type="String">
-      <default>gpu/gpu0</default>
+      <default></default>
     </entry>
     <entry name="batterySensor" type="String">
       <default></default>

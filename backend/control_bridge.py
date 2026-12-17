@@ -504,8 +504,12 @@ def set_wallpaper_image(image_path, config):
         has_apply_bin = os.path.isfile(apply_bin)
 
         if config.set_wallpaper_script and os.path.isfile(config.set_wallpaper_script):
+            bash = shutil.which("bash", path=sub_env.get("PATH", os.defpath))
+            if bash is None:
+                logger.warning("Bash is unavailable for the configured wallpaper hook")
+                return {"ok": False, "error": "wallpaper_hook_bash_unavailable"}, 503
             proc = subprocess.run(
-                ["/usr/bin/bash", config.set_wallpaper_script, canonical_target],
+                [bash, config.set_wallpaper_script, canonical_target],
                 timeout=15,
                 capture_output=True,
                 text=True,

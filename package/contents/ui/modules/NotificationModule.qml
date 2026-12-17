@@ -74,11 +74,11 @@ BaseModule {
     function updateList() {
         var items = [];
         var maxItems = Math.min(notificationsModel.count, 6);
-        for (var i = 0; i < maxItems; i++) {
-            var idx = notificationsModel.index(i, 0);
-            var app = plainText(notificationsModel.data(idx, NotificationManager.Notifications.ApplicationNameRole)) || "System";
-            var summary = plainText(notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole)) || app || "Notification";
-            var body = plainText(notificationsModel.data(idx, NotificationManager.Notifications.BodyRole));
+        for (let i = 0; i < maxItems; i++) {
+            const idx = notificationsModel.index(i, 0);
+            const app = plainText(notificationsModel.data(idx, NotificationManager.Notifications.ApplicationNameRole)) || "System";
+            const summary = plainText(notificationsModel.data(idx, NotificationManager.Notifications.SummaryRole)) || app || "Notification";
+            let body = plainText(notificationsModel.data(idx, NotificationManager.Notifications.BodyRole));
             if (body === summary) body = "";
             items.push({ row: i, summary: summary, body: body, app: app,
                 actionable: !!notificationsModel.data(idx, NotificationManager.Notifications.HasDefaultActionRole),
@@ -120,14 +120,14 @@ BaseModule {
 
     function dismiss(row) {
         if (notificationsModel && row >= 0 && row < notificationsModel.count) {
-            var idx = notificationsModel.index(row, 0);
+            const idx = notificationsModel.index(row, 0);
             notificationsModel.close(idx);
         }
     }
 
     function invokeDefault(row) {
         if (notificationsModel && row >= 0 && row < notificationsModel.count) {
-            var idx = notificationsModel.index(row, 0);
+            const idx = notificationsModel.index(row, 0);
             notificationsModel.invokeDefaultAction(idx);
         }
     }
