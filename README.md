@@ -113,6 +113,6 @@ For a bug report, include your distribution, Plasma version, the output of `./in
 
 See the [changelog](CHANGELOG.md), [verification results](docs/verification/qa-remediation.md), and [contribution guide](CONTRIBUTING.md). The source lives in `package/` (Plasma widget), `kwin-script/` (hover helper), and `backend/` (control bridge).
 
-[wnibraj](https://github.com/wnibraj) created the [original Plasma Virtual Notch](https://github.com/wnibraj/plasma-virtual-notch). [Ganesh Nil](https://github.com/GaneshNil) extended the widget and maintained this fork. See [source provenance](docs/phase1/REPOSITORY_AUDIT.md#source-provenance).
+This fork is maintained by [Ganesh Nil](https://github.com/GaneshNil). The original project and upstream credits are documented in [source provenance](docs/phase1/REPOSITORY_AUDIT.md#source-provenance).
 
 Distributed under the [GNU General Public License, version 2 or later](LICENSE). Original copyright and license notices apply to their respective contributions.
