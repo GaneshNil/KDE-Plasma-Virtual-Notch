@@ -2,7 +2,7 @@
 
 Virtual Notch adds a Dynamic Island to the top of your screen on **KDE Plasma 6 on Wayland (6.6 or newer)**. It shows a compact clock and activity indicators, then expands into a dashboard for system stats, media, desktop controls, and wallpapers.
 
-[Install from GitHub](#install-from-github) · [Use the notch](#use-the-notch) · [Update or uninstall](#update-disable-or-uninstall)
+[Install from Terminal](#quick-install-from-terminal) · [Use the notch](#use-the-notch) · [Update or uninstall](#update-disable-or-uninstall)
 
 ![Virtual Notch expanded to show the system stats dashboard](docs/screenshots/notch-card.png)
 
@@ -16,33 +16,48 @@ Virtual Notch adds a Dynamic Island to the top of your screen on **KDE Plasma 6 
 
 ## Install from GitHub
 
-### 1. Check your desktop
+Use a **Plasma 6.6+ Wayland** session. In Konsole, run `echo "$XDG_SESSION_TYPE"` and check that it prints `wayland`. You will need Bash, Python 3.10 or later, KDE's `kpackagetool6`, `kreadconfig6` and `kwriteconfig6`, and the LayerShellQt QML module. [Compatibility and dependencies](docs/compatibility.md)
 
-Use a **Plasma 6.6+ Wayland** session. In Konsole, run `echo "$XDG_SESSION_TYPE"` and check that it prints `wayland`. You will need Bash, Python 3.10 or later, KDE's `kpackagetool6`, `kreadconfig6` and `kwriteconfig6`, and the LayerShellQt QML module. Git is needed only if you choose to clone. Package names vary by distribution. [Compatibility and dependencies](docs/compatibility.md)
+### Quick install from Terminal
 
-### 2. Download Virtual Notch
+Paste this whole block into Konsole as your regular desktop user. It downloads **Virtual Notch 2.1.0 RC 1**, verifies the SHA-256 checksum, and installs it for your account. [GitHub prerelease](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.1)
 
-**From a release.** If the release includes a combined `virtualnotch-<version>.tar.gz` asset, download it for an installation that includes the widget, hover helper, and optional bridge. [GitHub Releases](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases)
+```bash
+bash -c '
+set -euo pipefail
+dir=$(mktemp -d)
+cleanup() { rm -rf -- "$dir"; }
+trap cleanup EXIT
+cd "$dir"
+file=virtualnotch-2.1.0.tar.gz
+curl -fLSs --proto "=https" -o "$file" \
+  "https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/download/v2.1.0-rc.1/$file"
+printf "%s  %s\n" "17cf210b2da15fc85af64a0919e656dfe4e317e91b8aded3a13bc7f216f353e7" "$file" | sha256sum --check -
+tar -xzf "$file"
+cd virtualnotch-2.1.0
+./install.sh
+'
+```
 
-For example, from the folder containing a downloaded 2.1.0 archive, run:
+When the installer prints **Virtual Notch packages verified**, [add the widget and enable hover](#add-the-widget-and-enable-hover).
+
+### Manual download or source checkout
+
+**From the prerelease**, download `virtualnotch-2.1.0.tar.gz`, open Konsole in the download folder, and extract it. [Release downloads](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.1)
 
 ```bash
 tar -xzf virtualnotch-2.1.0.tar.gz
 cd virtualnotch-2.1.0
 ```
 
-**From source.** On GitHub, select the branch or tag containing the version of this README you want to install. Choose **Code → Download ZIP**, extract the archive, and open the folder containing `install.sh`. [GitHub's source download guide](https://docs.github.com/en/repositories/working-with-files/using-files/downloading-source-code-archives)
-
-If this version is on the default branch, you can also clone it in Konsole.
+**From source**, choose **Code → Download ZIP** on GitHub, or clone the repository in Konsole.
 
 ```bash
 git clone https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch.git
 cd KDE-Plasma-Virtual-Notch
 ```
 
-### 3. Run the user installer
-
-From the folder containing `install.sh`, run these in Konsole as your regular desktop user.
+Once you are in the folder containing `install.sh`, run:
 
 ```bash
 ./install.sh --check
@@ -50,9 +65,9 @@ From the folder containing `install.sh`, run these in Konsole as your regular de
 ./install.sh
 ```
 
-The first command reports your session and installed dependencies. The dry run checks the planned deployment. The last command installs the widget and KWin helper for your account and sets up the optional bridge. On a fresh install, the bridge starts if a systemd user manager is available.
+The first command reports dependencies, the second checks the planned deployment, and the third installs the widget, KWin helper, and optional bridge. On a fresh install, the bridge starts if a systemd user manager is available.
 
-### 4. Add the widget and enable hover
+### Add the widget and enable hover
 
 1. Right-click an empty part of the desktop and choose **Enter Edit Mode → Add or Manage Widgets**. Search for **Virtual Notch Dynamic Island** and add it to the desktop or a panel on the screen where you want the notch.
 2. In **System Settings**, search for **KWin Scripts**. Confirm **Virtual Notch hover** is checked and apply any changes.
@@ -73,7 +88,7 @@ Open **Configure Virtual Notch Dynamic Island** from the widget's context menu. 
 
 ## Update, disable, or uninstall
 
-Run the appropriate command from the extracted bundle or checkout. For updates, use the **new** bundle or checkout and keep your current widget instance.
+Run the appropriate command from the extracted bundle or checkout. If you used the quick install, the command cleaned up its temporary files, so [download and extract the bundle](#manual-download-or-source-checkout) before running these commands. For updates, use the **new** bundle or checkout and keep your current widget instance.
 
 | Goal | Command |
 | --- | --- |
