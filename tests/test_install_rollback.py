@@ -84,6 +84,12 @@ case "$3" in
 esac
 """,
         )
+        _write_exe(
+            os.path.join(self.bin_dir, "kreadconfig6"),
+            "#!/usr/bin/env bash\n"
+            "# The fixture starts without a stored value. Return the --default argument.\n"
+            'printf "%s\\n" "${@: -1}"\n',
+        )
         _write_exe(os.path.join(self.bin_dir, "kwriteconfig6"), "#!/usr/bin/env bash\nexit 0\n")
         _write_exe(
             os.path.join(self.bin_dir, "busctl"),

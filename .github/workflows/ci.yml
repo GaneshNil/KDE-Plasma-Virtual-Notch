@@ -35,6 +35,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - name: Validate KDE imports and QML syntax
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           qt_bin="$(qtpaths6 --query QT_INSTALL_BINS)"
           python3 scripts/validate.py --qmllint "$qt_bin/qmllint"
           runtime=$(mktemp -d)
