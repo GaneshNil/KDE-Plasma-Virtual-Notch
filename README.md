@@ -2,11 +2,11 @@
 
 Virtual Notch adds a Dynamic Island to the top of your screen on **KDE Plasma 6 on Wayland (6.6 or newer)**. It shows a compact clock and activity indicators, then expands into a dashboard for system stats, media, desktop controls, and wallpapers.
 
-[Install from Terminal](#quick-install-from-terminal) · [Use the notch](#use-the-notch) · [Update or uninstall](#update-disable-or-uninstall)
+[Install from Terminal](#quick-install-from-terminal) · [See the features](#feature-gallery) · [Use the notch](#use-the-notch) · [Update or uninstall](#update-disable-or-uninstall)
 
 ![Virtual Notch expanded to show the system stats dashboard](docs/screenshots/notch-card.png)
 
-*The preview uses sample data. Available controls and readings depend on your system.* [See the interaction demo](docs/demo.gif).
+*System stats preview with sample readings.* [Watch the notch expand and switch views](docs/demo.gif).
 
 ## How it works
 
@@ -74,6 +74,22 @@ The first command reports dependencies, the second checks the planned deployment
 3. Exit edit mode. Look near the top center of your screen for the compact notch. Hold the pointer at the top edge directly above it for about 0.6 seconds to open the dashboard.
 
 For separate `.plasmoid` and `.kwinscript` installation or distro packages, see the [installation guide](docs/installation.md) and [packaging guide](packaging/README.md).
+
+## Feature gallery
+
+| Clock and weather | Media activity | Microphone activity |
+| --- | --- | --- |
+| ![Compact clock and weather above a browser tab strip](docs/screenshots/notch-idle.png) | ![Compact notch showing the current track and equalizer](docs/screenshots/notch-music.png) | ![Compact notch showing the microphone icon and active app](docs/screenshots/notch-mic.png) |
+
+| Media player | Quick controls |
+| --- | --- |
+| ![Media tab with track information, playback progress, and playback controls](docs/screenshots/notch-media.png) | ![Controls tab with Wi-Fi, Bluetooth, audio, power, and notification controls](docs/screenshots/notch-controls.png) |
+
+### Wallpaper gallery
+
+![Wallpapers tab with image previews, favorites, transition picker, and Apply button](docs/screenshots/notch-wallpapers.png)
+
+These previews use sample data. Available controls and sensor readings depend on your KDE services and hardware.
 
 ## Use the notch
 
