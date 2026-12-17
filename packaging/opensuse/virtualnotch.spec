@@ -9,11 +9,19 @@ BuildArch:      noarch
 BuildRequires:  systemd-rpm-macros
 Requires:       python3 >= 3.10
 Requires:       plasma6-workspace >= 6.6
-Requires:       plasma6-kwin
-Requires:       plasma6-layer-shell-qt
+Requires:       kwin6
+Requires:       layer-shell-qt6-imports
 Requires:       qt6-declarative-imports
 Requires:       kf6-kirigami-imports
-Recommends:     python3-dbus-python
+Requires:       plasma5support6
+Recommends:     powerdevil6
+Recommends:     kf6-kcmutils-imports
+Recommends:     kf6-bluez-qt-imports
+Recommends:     plasma6-pa
+Recommends:     plasma6-nm
+Recommends:     libksysguard6-imports
+Recommends:     ksystemstats6
+Recommends:     python313-dbus-python
 
 %description
 A click-through Dynamic Island overlay and optional control bridge
@@ -36,3 +44,6 @@ for KDE Plasma Wayland.
 %{_userunitdir}/virtualnotch-bridge.service
 
 %changelog
+* Thu Dec 17 2026 Virtual Notch maintainers <247233988+GaneshNil@users.noreply.github.com> - 2.1.0-1
+- Package the Plasma 6 widget, KWin hover helper and optional user bridge.
+- Declare the Tumbleweed QML runtime and optional feature providers.

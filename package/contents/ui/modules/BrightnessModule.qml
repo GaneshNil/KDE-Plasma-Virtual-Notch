@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import org.kde.plasma.private.brightnesscontrolplugin as PowerDevil
 

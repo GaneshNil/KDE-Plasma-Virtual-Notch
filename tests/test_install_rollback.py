@@ -8,15 +8,22 @@ Disposable-environment tests for install.sh and uninstall.sh (VN-06):
 """
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import importlib.util
 import json
 import os
+from pathlib import Path
+import shutil
 import stat
 import subprocess
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+spec = importlib.util.spec_from_file_location("deploy", Path(REPO_ROOT) / "scripts/deploy.py")
+deploy = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(deploy)
 
 
 def _write_exe(path, content):
@@ -227,6 +234,74 @@ exit 0
         for d in owned_dirs:
             self.assertFalse(os.path.exists(d), f"Expected {d} to be removed")
         self.assertTrue(os.path.isfile(unrelated))
+        self.assertFalse(os.path.exists(os.path.join(self.state_home, ".virtualnotch-deploy.lock")))
+
+    def test_deploy_retries_when_purge_replaces_a_queued_lock(self):
+        lock = Path(self.state_home) / ".virtualnotch-deploy.lock"
+        real_flock = deploy.fcntl.flock
+        inodes = []
+
+        def replace_before_first_acquire(file, operation):
+            inodes.append(os.fstat(file.fileno()).st_ino)
+            if len(inodes) == 1:
+                lock.unlink()
+                lock.touch(mode=0o600)
+            real_flock(file, operation)
+
+        with patch.dict(os.environ, self._env(), clear=True):
+            deployment = deploy.Deployment()
+            with patch.object(deploy.fcntl, "flock", side_effect=replace_before_first_acquire):
+                with deployment.locked():
+                    self.assertEqual(len(inodes), 2)
+                    self.assertNotEqual(*inodes)
+                    self.assertEqual(inodes[-1], lock.stat().st_ino)
+
+    def test_offline_disable_preserves_applet_and_disables_kwin(self):
+        applet = Path(self.data_home) / "plasma/plasmoids" / deploy.APPLET_ID
+        applet.mkdir(parents=True)
+        original = json.dumps({"KPlugin": {"Id": deploy.APPLET_ID}})
+        (applet / "metadata.json").write_text(original)
+        log = Path(self.tmpdir.name) / "kwin-command"
+        _write_exe(os.path.join(self.bin_dir, "busctl"), "#!/bin/bash\nexit 1\n")
+        _write_exe(
+            os.path.join(self.bin_dir, "kwriteconfig6"),
+            '#!/bin/bash\nprintf "%s\\n" "$*" > "$VIRTUALNOTCH_COMMAND_LOG"\n',
+        )
+        result = subprocess.run(
+            ["bash", os.path.join(REPO_ROOT, "uninstall.sh"), "--disable"],
+            env={**self._env(), "VIRTUALNOTCH_COMMAND_LOG": str(log)},
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((applet / "metadata.json").read_text(), original)
+        self.assertIn("--key virtualnotchEnabled false", log.read_text())
+        self.assertIn("Plasma was unavailable", result.stdout)
+
+    def test_restore_reuses_existing_widget_in_multi_instance_containment(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js runtime not installed")
+
+        saved = [{"instance": 42, "containment": 2, "values": {"weatherCity": "Oslo"}}]
+        harness = """
+const applets = [
+    { id: 11, writeConfig(key, value) { this[key] = value; }, reloadConfig() {} },
+    { id: 12 },
+];
+const containment = {
+    id: 2, widgets: () => applets,
+    addWidget() { throw Error("Unexpected duplicate widget"); },
+};
+const panels = () => [containment], desktops = () => [], locked = false, print = () => {};
+"""
+        with patch.object(deploy, "plasma_eval") as evaluate:
+            deploy.restore_preferences(saved, create=True)
+        script = evaluate.call_args.args[0]
+        result = subprocess.run(
+            [node, "-e", harness + script + '\nif (applets[0].weatherCity !== "Oslo") process.exit(1);'],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_dry_run_never_creates_transaction_files(self):
         before = os.listdir(self.state_home)

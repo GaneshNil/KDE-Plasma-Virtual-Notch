@@ -62,9 +62,9 @@ Item {
     width: targetWidth
     height: targetHeight
     y: shouldHide ? -height - 2 : 0
-    Behavior on width { NumberAnimation { duration: n.motionMorph; easing.type: Easing.OutCubic } }
-    Behavior on height { NumberAnimation { duration: n.motionMorph; easing.type: Easing.OutCubic } }
-    Behavior on y { NumberAnimation { duration: n.motionPanel; easing.type: Easing.OutCubic } }
+    Behavior on width { NumberAnimation { duration: island.n.motionMorph; easing.type: Easing.OutCubic } }
+    Behavior on height { NumberAnimation { duration: island.n.motionMorph; easing.type: Easing.OutCubic } }
+    Behavior on y { NumberAnimation { duration: island.n.motionPanel; easing.type: Easing.OutCubic } }
 
     property real mediaPulse: 0.32
     SequentialAnimation on mediaPulse {
@@ -77,16 +77,16 @@ Item {
 
     Shape {
         id: shell
-        readonly property real f: Math.min(n.fillet, island.height / 2)
+        readonly property real f: Math.min(island.n.fillet, island.height / 2)
         x: -f
         width: parent.width + 2 * f
         height: parent.height + 1
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: Qt.rgba(n.cBg.r, n.cBg.g, n.cBg.b, n.customBackgroundOpacity)
-            strokeWidth: n.rimGlowEnabled ? 1 : -1
+            fillColor: Qt.rgba(island.n.cBg.r, island.n.cBg.g, island.n.cBg.b, island.n.customBackgroundOpacity)
+            strokeWidth: island.n.rimGlowEnabled ? 1 : -1
             strokeColor: Qt.rgba(island.accent.r, island.accent.g, island.accent.b,
-                                 island.isActivity || n.micActive ? 0.50 :
+                                 island.isActivity || island.n.micActive ? 0.50 :
                                  island.mode === "media" && !island.isExpanded ? island.mediaPulse : 0.16)
             startX: 0; startY: -1
             PathQuad { controlX: shell.f; controlY: 0; x: shell.f; y: shell.f }
@@ -109,18 +109,18 @@ Item {
             spacing: 10
             visible: opacity > 0
             opacity: (!island.isExpanded && !island.isNotificationBanner) ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: n.motionFast; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: island.n.motionFast; easing.type: Easing.OutCubic } }
             Text {
                 text: Qt.formatTime(clock.now, Qt.locale().timeFormat(Locale.ShortFormat))
-                color: n.cText
-                font.family: n.monoFont
+                color: island.n.cText
+                font.family: island.n.monoFont
                 font.pixelSize: 14
                 font.weight: Font.DemiBold
             }
             Rectangle {
                 visible: island.contextText.length > 0
                 implicitWidth: 1; implicitHeight: 14
-                color: n.cMuted; opacity: 0.55
+                color: island.n.cMuted; opacity: 0.55
                 Accessible.ignored: true
             }
             Equalizer {
@@ -133,12 +133,11 @@ Item {
                 n: island.n
                 accentColor: island.accent
                 bars: 4
-                height: 14
             }
             Kirigami.Icon {
                 visible: island.contextText.length > 0 && !compactEq.visible
                 Layout.preferredWidth: 16; Layout.preferredHeight: 16
-                source: island.mode === "weather" ? n.weatherIcon : island.icons[island.mode] || "dialog-information-symbolic"
+                source: island.mode === "weather" ? island.n.weatherIcon : island.icons[island.mode] || "dialog-information-symbolic"
                 color: island.accent; isMask: true
             }
             Text {
@@ -147,7 +146,7 @@ Item {
                 Layout.minimumWidth: 0
                 text: island.contextText
                 textFormat: Text.PlainText
-                color: n.cText
+                color: island.n.cText
                 font.pixelSize: 13
                 elide: Text.ElideRight
             }
@@ -159,7 +158,7 @@ Item {
             spacing: 10
             visible: opacity > 0
             opacity: (!island.isExpanded && island.isNotificationBanner) ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: n.motionFast; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: island.n.motionFast; easing.type: Easing.OutCubic } }
             Rectangle {
                 Layout.preferredWidth: 30
                 Layout.preferredHeight: 30
@@ -185,7 +184,7 @@ Item {
                         Layout.minimumWidth: 0
                         text: island.notifTitle
                         textFormat: Text.PlainText
-                        color: n.cText
+                        color: island.n.cText
                         font.pixelSize: 13
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -193,8 +192,8 @@ Item {
                     Text {
                         text: island.notifStamp
                         textFormat: Text.PlainText
-                        color: n.cDim
-                        font.family: n.monoFont
+                        color: island.n.cDim
+                        font.family: island.n.monoFont
                         font.pixelSize: 11
                     }
                 }
@@ -204,7 +203,7 @@ Item {
                     Layout.minimumWidth: 0
                     text: island.notifBody
                     textFormat: Text.PlainText
-                    color: n.cDim
+                    color: island.n.cDim
                     font.pixelSize: 12
                     lineHeight: 1.25
                     wrapMode: Text.Wrap
@@ -223,7 +222,7 @@ Item {
             enabled: island.isExpanded
             opacity: island.isExpanded ? 1 : 0
             visible: island.isExpanded || opacity > 0
-            Behavior on opacity { NumberAnimation { duration: n.motionPanel; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: island.n.motionPanel; easing.type: Easing.OutCubic } }
             HoverHandler {
                 id: cardHover
                 enabled: island.isExpanded

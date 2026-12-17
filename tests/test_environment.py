@@ -84,3 +84,37 @@ def test_wallpaper_hook_requires_explicit_configuration(monkeypatch, tmp_path):
     assert BridgeConfig().set_wallpaper_script is None
     monkeypatch.setenv("VIRTUALNOTCH_WALLPAPER_SCRIPT", "~/wallpaper-hook")
     assert BridgeConfig().set_wallpaper_script == str(tmp_path / "wallpaper-hook")
+
+
+def test_opensuse_uses_plasma6_workspace_and_queries_kwin_alias():
+    result = subprocess.check_output(
+        ["bash", "-c", """
+            source "$1"
+            VN_OS_ID=opensuse-tumbleweed
+            VN_OS_LIKE=suse
+            rpm() {
+                case "${@: -1}" in
+                    plasma6-workspace) printf '6.8.4\n' ;;
+                    plasma6-kwin) printf '6.8.3\n' ;;
+                    *) echo 'package not installed'; return 1 ;;
+                esac
+            }
+            vn_installed_version plasma-workspace plasma-workspace plasma-workspace plasma6-workspace
+            vn_installed_version kwin kwin-common kwin kwin6 plasma6-kwin
+         """, "test", str(ROOT / "scripts/lib/environment.sh")],
+        text=True,
+    )
+    assert result.splitlines() == ["6.8.4", "6.8.3"]
+
+
+def test_wallpaper_hook_reports_missing_bash(monkeypatch, tmp_path):
+    from control_bridge import BridgeConfig, set_wallpaper_image
+
+    picture = tmp_path / "wallpaper.png"
+    picture.touch()
+    hook = tmp_path / "hook.sh"
+    hook.touch()
+    config = BridgeConfig(wallpaper_dir=str(tmp_path), set_wallpaper_script=str(hook))
+    monkeypatch.setattr("control_bridge.shutil.which", lambda command, **kwargs: None)
+    body, status = set_wallpaper_image(str(picture), config)
+    assert (body["error"], status) == ("wallpaper_hook_bash_unavailable", 503)

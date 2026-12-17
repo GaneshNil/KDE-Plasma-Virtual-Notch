@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
+umask 022
 here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd -- "$here/../.." && pwd)"
 output="${1:-$root/dist}"
 mkdir -p -- "$output"
 stage="$(mktemp -d)"
 trap 'rm -rf -- "$stage"' EXIT
+chmod 0755 "$stage"
 version="$(sed -nE 's/^[[:space:]]*"Version":[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*$/\1/p' "$root/package/metadata.json")"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid package version" >&2; exit 1; }
 "$root/scripts/install-system-files.sh" "$stage" /usr/lib/virtualnotch /usr/lib/systemd/user

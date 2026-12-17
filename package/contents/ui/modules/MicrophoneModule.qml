@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import org.kde.plasma.private.volume as Vol
 
@@ -22,7 +24,10 @@ BaseModule {
         id: sourceInst
         active: micMod.moduleEnabled
         model: Vol.SourceModel {}
-        delegate: QtObject { readonly property var obj: model.PulseObject }
+        delegate: QtObject {
+            required property var model
+            readonly property var obj: model.PulseObject
+        }
         onObjectAdded: Qt.callLater(micMod.recompute)
         onObjectRemoved: Qt.callLater(micMod.recompute)
     }
@@ -32,6 +37,7 @@ BaseModule {
         active: micMod.moduleEnabled
         model: Vol.SourceOutputModel {}
         delegate: QtObject {
+            required property var model
             readonly property var obj: model.PulseObject
             readonly property bool corked: obj ? obj.corked : true
             readonly property int dev: obj ? obj.deviceIndex : -1

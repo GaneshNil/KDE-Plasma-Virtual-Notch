@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 APPLET_ID = "io.github.wnibraj.virtualnotch"
 KWIN_ID = "virtualnotch"
 UNIT = "virtualnotch-bridge.service"
+BRIDGE_PORT = 19842
 ABSENT = "__virtualnotch_unset__"
 
 PACKAGES = {
@@ -159,7 +161,7 @@ for (var i = 0; i < saved.length; i++) {
         }
         if (host) {
             var existing = host.widgets('io.github.wnibraj.virtualnotch');
-            widget = existing.length === 1 ? existing[0] : host.addWidget('io.github.wnibraj.virtualnotch');
+            widget = existing.length > 0 ? existing[0] : host.addWidget('io.github.wnibraj.virtualnotch');
         }
     }
     if (!widget) continue;
@@ -212,19 +214,33 @@ class Deployment:
         self.preferences = self.private / "preferences.json"
 
     @contextmanager
-    def locked(self):
+    def locked(self, *, purge=False):
         self.state.mkdir(mode=0o700, parents=True, exist_ok=True)
-        lock_path = owned(self.state / ".virtualnotch-deploy.lock")
-        fd = os.open(lock_path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
-        with os.fdopen(fd, "r+") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
-            self.private.mkdir(mode=0o700, exist_ok=True)
-            pending = self.read_reference("pending")
-            if pending:
-                print("Recovering an interrupted Virtual Notch operation.")
-                self.restore(pending)
-                (self.private / "pending").unlink()
-            yield
+        lock_path = self.state / ".virtualnotch-deploy.lock"
+        while True:
+            fd = os.open(owned(lock_path), os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+            with os.fdopen(fd, "r+") as lock:
+                opened = os.fstat(fd)
+                if not stat.S_ISREG(opened.st_mode) or opened.st_uid != os.getuid():
+                    raise DeploymentError(f"Invalid project deployment lock: {lock_path}")
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                try:
+                    current = lock_path.lstat()
+                except FileNotFoundError:
+                    continue
+                # A waiter on the inode removed by purge must acquire the new lock.
+                if not os.path.samestat(opened, current):
+                    continue
+                self.private.mkdir(mode=0o700, exist_ok=True)
+                pending = self.read_reference("pending")
+                if pending:
+                    print("Recovering an interrupted Virtual Notch operation.")
+                    self.restore(pending)
+                    (self.private / "pending").unlink()
+                yield
+                if purge:
+                    lock_path.unlink()
+                return
 
     def read_reference(self, name):
         reference = owned(self.private / name)
@@ -361,7 +377,7 @@ class Deployment:
         else:
             print("The bridge is installed. A user service manager is required to start it.")
 
-    def verify_bridge(self, *, port=19842):
+    def verify_bridge(self, *, port=BRIDGE_PORT):
         if not ok(*systemd("is-active", "--quiet", UNIT)):
             raise DeploymentError("Virtual Notch bridge unit is inactive")
         version = json.loads((ROOT / "package/metadata.json").read_text())["KPlugin"]["Version"]
@@ -414,7 +430,9 @@ class Deployment:
                 print("Add Virtual Notch in KDE, then choose the weather city in the applet settings.")
             self.fail_test(args, "verify")
             if self.manager and (fresh_bridge or info["active"]):
-                self.verify_bridge(port=int(os.environ.get("VIRTUALNOTCH_TEST_BRIDGE_PORT", "19842")))
+                # The override connects the deployment test to its mock health server.
+                test_port = os.environ.get("VIRTUALNOTCH_TEST_BRIDGE_PORT", BRIDGE_PORT)
+                self.verify_bridge(port=int(test_port))
         print("Virtual Notch packages verified. Add or configure Virtual Notch from KDE’s widget picker.")
 
     @staticmethod
@@ -425,9 +443,26 @@ class Deployment:
     def uninstall(self, args):
         for name in PACKAGES:
             self.check_package(name)
-        with self.locked(), self.transaction(preferences=True) as backup:
+        with self.locked(purge=args.purge):
+            self.uninstall_transaction(disable=args.disable)
+            if args.purge:
+                for path in (self.private, self.config / "virtualnotch", self.data / "virtualnotch"):
+                    remove(path)
+                if os.environ.get("XDG_RUNTIME_DIR"):
+                    remove(xdg_path("XDG_RUNTIME_DIR", "") / "virtualnotch")
+        if args.disable and not self.plasma:
+            print("Plasma was unavailable. Use the applet settings to disable the overlay in your next Plasma session.")
+        if args.disable and not self.manager:
+            print("The user service manager was unavailable. Stop the bridge service when it is available.")
+        if args.disable:
+            print("Virtual Notch disable operation finished.")
+        else:
+            print("Virtual Notch packages removed.")
+
+    def uninstall_transaction(self, *, disable):
+        with self.transaction(preferences=True) as backup:
             if self.plasma:
-                if args.disable:
+                if disable:
                     set_applet_value("overlayEnabled", False)
                 else:
                     # Remove only applets with this plugin ID, after their preferences have been saved.
@@ -439,11 +474,8 @@ print(JSON.stringify(locked ? entries.length : 0));
                         raise DeploymentError("KDE widgets are locked. Unlock them before removing the applet instances.")
             if self.manager and self.paths["unit"].is_file():
                 run(*systemd("disable", "--now", UNIT))
-            self.set_kwin("false" if args.disable else ABSENT)
-            if args.disable and not self.plasma:
-                # Keep the original package in the rollback snapshot for the next login.
-                remove(self.paths["applet"])
-            if not args.disable:
+            self.set_kwin("false" if disable else ABSENT)
+            if not disable:
                 for name, (kind, plugin, _) in PACKAGES.items():
                     if self.paths[name].is_dir():
                         run("kpackagetool6", "-t", kind, "-r", plugin)
@@ -459,13 +491,6 @@ print(JSON.stringify(locked ? entries.length : 0));
                 if self.manager and os.environ.get("XDG_RUNTIME_DIR"):
                     runtime = xdg_path("XDG_RUNTIME_DIR", "") / "virtualnotch"
                     remove(runtime)
-        if args.purge:
-            with self.locked():
-                for path in (self.private, self.config / "virtualnotch", self.data / "virtualnotch"):
-                    remove(path)
-                if os.environ.get("XDG_RUNTIME_DIR"):
-                    remove(xdg_path("XDG_RUNTIME_DIR", "") / "virtualnotch")
-        print("Virtual Notch disabled." if args.disable else "Virtual Notch packages removed.")
 
     def rollback(self):
         with self.locked():

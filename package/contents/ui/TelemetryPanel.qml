@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
@@ -121,14 +122,15 @@ ColumnLayout {
     Caption { visible: panel.n.enableSystemMonitor === false; text: "System monitoring is disabled." }
     Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: panel.n.cRaised; visible: panel.n.enableSystemMonitor !== false; Accessible.ignored: true }
     component Reading: RowLayout {
+        id: valueRow
         property string label
         property string value
         property bool dimmed: false
         Layout.fillWidth: true
         Accessible.role: Accessible.StaticText
         Accessible.name: label + " " + value
-        Caption { text: label; Layout.fillWidth: true; Accessible.ignored: true }
-        Text { text: value; font.family: panel.n.monoFont; font.pixelSize: 14; color: dimmed ? panel.n.cDim : panel.n.cText; Accessible.ignored: true }
+        Caption { text: valueRow.label; Layout.fillWidth: true; Accessible.ignored: true }
+        Text { text: valueRow.value; font.family: panel.n.monoFont; font.pixelSize: 14; color: valueRow.dimmed ? panel.n.cDim : panel.n.cText; Accessible.ignored: true }
     }
     ColumnLayout {
         Layout.fillWidth: true

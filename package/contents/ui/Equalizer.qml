@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 
 // Small animated equalizer shown while music is playing. Only animates when `active`.

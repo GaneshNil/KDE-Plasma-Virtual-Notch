@@ -1,11 +1,11 @@
 <h1 align="center">Virtual Notch — Dynamic Island for KDE Plasma</h1>
 
 <p align="center">
-  A native, adaptive Dynamic Island and system control center for KDE Plasma 6.
+  A native, adaptive Dynamic Island and system control center for KDE Plasma 6.6+ Wayland.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/KDE%20Plasma-6%20Wayland-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6">
+  <img src="https://img.shields.io/badge/KDE%20Plasma-6.6%2B%20Wayland-1D99F3?style=flat-square&logo=kde&logoColor=white" alt="KDE Plasma 6.6+ Wayland">
   <img src="https://img.shields.io/badge/Wayland-Candidate-FCC624?style=flat-square&logo=wayland&logoColor=black" alt="Wayland">
   <img src="https://img.shields.io/badge/Qt-6-41CD52?style=flat-square&logo=qt&logoColor=white" alt="Qt 6">
   <img src="https://img.shields.io/badge/Python-3-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
@@ -317,7 +317,8 @@ The extended implementation introduces additional security protections around th
 
 Security measures include:
 
-- Loopback-only backend binding at `127.0.0.1:19842`.
+- The bridge service, applet and deployment health check use the fixed loopback endpoint
+  `127.0.0.1:19842`. A production `VIRTUALNOTCH_BRIDGE_PORT` override is unsupported.
 - Token-based authentication.
 - Restricted runtime directory permissions.
 - Protected authentication token files.
@@ -379,8 +380,11 @@ Automated tests complement real KDE runtime testing. Passing static and mocked t
 ## Uninstallation
 
 Run `./uninstall.sh` for a user-level installation. Available preferences are
-saved. Use `./uninstall.sh --disable` to disable the overlay and helper, or
-`./install.sh --rollback` to restore the previous deployment. Purge is an
+saved. Use `./uninstall.sh --disable` to disable the overlay and helper in a
+running Plasma session. When Plasma is offline, this disables the KWin helper
+and keeps the applet installed. Use the applet settings after logging in to
+disable its overlay. The bridge is stopped when the user service manager is
+reachable. Use `./install.sh --rollback` to restore the previous deployment. Purge is an
 explicit option and removes saved preferences and rollback data.
 See the [recovery guide](docs/installation.md#disable-recover-or-uninstall).
 

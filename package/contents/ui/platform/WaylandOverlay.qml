@@ -31,7 +31,7 @@ Window {
     }
     Timer {
         id: shrinkWindowTimer
-        interval: Math.max(80, host.motionMorph + 60)
+        interval: Math.max(80, overlay.host.motionMorph + 60)
         onTriggered: {
             overlay.settledWidth = overlay.neededWidth;
             overlay.settledHeight = overlay.neededHeight;

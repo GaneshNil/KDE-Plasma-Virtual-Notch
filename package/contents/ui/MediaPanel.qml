@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -71,6 +72,7 @@ ColumnLayout {
             border.color: playerCombo.visualFocus ? panel.viewAccent : panel.n.cRaised
         }
         delegate: Controls.ItemDelegate {
+            id: playerDelegate
             required property int index
             required property var model
             width: ListView.view ? ListView.view.width : Math.max(playerCombo.width - 8, 160)
@@ -79,21 +81,21 @@ ColumnLayout {
             rightPadding: 10
             highlighted: playerCombo.highlightedIndex === index
             contentItem: Text {
-                readonly property string playerName: (model && model.identity) ? model.identity
-                    : (model && model.desktopEntry) ? model.desktopEntry
-                    : (model && model.isMultiplexer) ? "Automatic (Active player)" : "Media player"
-                readonly property string trackHint: (model && !model.isMultiplexer && model.track) ? " · " + model.track : ""
+                readonly property string playerName: (playerDelegate.model && playerDelegate.model.identity) ? playerDelegate.model.identity
+                    : (playerDelegate.model && playerDelegate.model.desktopEntry) ? playerDelegate.model.desktopEntry
+                    : (playerDelegate.model && playerDelegate.model.isMultiplexer) ? "Automatic (Active player)" : "Media player"
+                readonly property string trackHint: (playerDelegate.model && !playerDelegate.model.isMultiplexer && playerDelegate.model.track) ? " · " + playerDelegate.model.track : ""
                 text: playerName + trackHint
                 textFormat: Text.PlainText
                 font.pixelSize: 13
-                font.weight: playerCombo.currentIndex === index ? Font.DemiBold : Font.Normal
-                color: playerCombo.currentIndex === index ? panel.viewAccent : panel.n.cText
+                font.weight: playerCombo.currentIndex === playerDelegate.index ? Font.DemiBold : Font.Normal
+                color: playerCombo.currentIndex === playerDelegate.index ? panel.viewAccent : panel.n.cText
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle {
                 radius: 6
-                color: highlighted ? panel.n.cRaised : "transparent"
+                color: playerDelegate.highlighted ? panel.n.cRaised : "transparent"
             }
         }
         popup: Controls.Popup {

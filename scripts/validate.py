@@ -4,6 +4,7 @@
 import argparse
 import ast
 import hashlib
+import io
 import json
 from pathlib import Path, PurePosixPath
 import shutil
@@ -129,10 +130,26 @@ def verify_archives(directory, version):
                 require(entry in names and manifest["KPlugin"]["Id"] == expected_id, f"Invalid KPackage entry: {filename}")
 
 
+def verify_deb_directories(members):
+    directories = [member for member in members if member.isdir()]
+    roots = [member for member in directories if PurePosixPath(member.name) == PurePosixPath(".")]
+    require(len(roots) == 1 and roots[0].mode == 0o755, "DEB data root must have mode 0755")
+    for member in directories:
+        require(member.mode & 0o001, f"DEB directory is not world-traversable: {member.name}")
+
+
+def verify_deb(filename):
+    payload = subprocess.check_output(["dpkg-deb", "--fsys-tarfile", filename])
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
+        verify_deb_directories(archive)
+    print(f"DEB directory permissions verified: {filename}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qmllint", nargs="?", const="qmllint")
     parser.add_argument("--archives", type=Path)
+    parser.add_argument("--deb", type=Path, help="verify directory modes in a built DEB")
     args = parser.parse_args()
     paths = source_files()
     version = validate_source(paths)
@@ -142,6 +159,8 @@ def main():
         lint_qml(paths, executable)
     if args.archives:
         verify_archives(args.archives, version)
+    if args.deb:
+        verify_deb(args.deb)
     print("Validation passed.")
 
 

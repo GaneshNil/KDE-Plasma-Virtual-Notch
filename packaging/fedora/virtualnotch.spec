@@ -14,6 +14,10 @@ Requires:       libplasma
 Requires:       layer-shell-qt
 Requires:       qt6-qtdeclarative
 Requires:       kf6-kirigami
+Requires:       plasma5support
+Recommends:     powerdevil
+Recommends:     kf6-kcmutils
+Recommends:     kf6-bluez-qt
 Recommends:     plasma-pa
 Recommends:     plasma-nm
 Recommends:     libksysguard

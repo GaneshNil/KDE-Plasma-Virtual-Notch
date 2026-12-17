@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Effects
@@ -144,22 +145,23 @@ ColumnLayout {
             border.color: panel.n.cAccent
         }
         delegate: Controls.ItemDelegate {
+            id: directoryDelegate
             required property var modelData
             required property int index
             width: ListView.view ? ListView.view.width : Math.max(combo.width - 8, 124)
             highlighted: combo.highlightedIndex === index
             contentItem: Text {
-                text: modelData
+                text: directoryDelegate.modelData
                 textFormat: Text.PlainText
                 font.pixelSize: 13
-                font.weight: combo.currentIndex === index ? Font.DemiBold : Font.Normal
-                color: combo.currentIndex === index ? panel.n.cAccent : panel.n.cText
+                font.weight: combo.currentIndex === directoryDelegate.index ? Font.DemiBold : Font.Normal
+                color: combo.currentIndex === directoryDelegate.index ? panel.n.cAccent : panel.n.cText
                 elide: Text.ElideRight
                 verticalAlignment: Text.AlignVCenter
             }
             background: Rectangle {
                 radius: 6
-                color: highlighted ? panel.n.cRaised : "transparent"
+                color: directoryDelegate.highlighted ? panel.n.cRaised : "transparent"
             }
         }
         popup: Controls.Popup {

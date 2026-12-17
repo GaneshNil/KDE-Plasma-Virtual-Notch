@@ -33,7 +33,7 @@ function isNotchOverlayWindow(window) {
         window.onScreenDisplay || window.dialog || window.menu || window.tooltip) {
         return false;
     }
-    if (!window.skipTaskbar || !window.skipPager || !window.output || !window.frameGeometry) return false;
+    if (!window.skipTaskbar || !window.skipPager || !window.output || !window.output.geometry || !window.frameGeometry) return false;
     const g = window.frameGeometry;
     const out = window.output.geometry;
     const centerDx = Math.abs((g.x + g.width / 2) - (out.x + out.width / 2));
@@ -58,7 +58,7 @@ function sameGeometry(first, second) {
 }
 
 function containsPoint(geometry, point) {
-    return point.x >= geometry.x && point.x < geometry.x + geometry.width &&
+    return !!geometry && point.x >= geometry.x && point.x < geometry.x + geometry.width &&
         point.y >= geometry.y && point.y < geometry.y + geometry.height;
 }
 
@@ -106,22 +106,26 @@ function computeHoverLevel(p, g, bounds, currentLevel) {
 }
 
 function check() {
-    if (!overlays.length) allWindows().forEach(identify);
-
     const point = workspace.cursorPos;
     const outputs = workspace.screens || [];
     const output = Array.from(outputs).find(screen => containsPoint(screen.geometry, point)) ||
         (overlay && overlay.output) || workspace.activeScreen;
-    if (!output) return;
+    if (!output || !output.geometry) return;
 
     const geometry = output.geometry;
-    overlay = overlays.find(candidate => candidate.output && sameGeometry(candidate.output.geometry, geometry)) || null;
+    const matchesOutput = candidate => candidate.output && sameGeometry(candidate.output.geometry, geometry);
+    overlay = overlays.find(matchesOutput) || null;
+    if (!overlay) {
+        allWindows().forEach(identify);
+        overlay = overlays.find(matchesOutput) || null;
+    }
     const movedToOtherOutput = !sameGeometry(lastGeometry, geometry);
     if (movedToOtherOutput && lastGeometry && level !== 0) send(0, lastGeometry);
 
     const bounds = overlay ? overlay.frameGeometry : null;
-    const next = computeHoverLevel(point, geometry, bounds, movedToOtherOutput ? 0 : level);
-    if (movedToOtherOutput || next !== level) send(next, geometry);
+    const previous = movedToOtherOutput ? 0 : level;
+    const next = computeHoverLevel(point, geometry, bounds, previous);
+    if (next !== previous) send(next, geometry);
     level = next;
     lastGeometry = { x: geometry.x, y: geometry.y, width: geometry.width, height: geometry.height };
 }
