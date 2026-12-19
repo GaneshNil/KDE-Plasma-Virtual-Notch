@@ -20,7 +20,7 @@ Use a **Plasma 6.6+ Wayland** session. In Konsole, run `echo "$XDG_SESSION_TYPE"
 
 ### Quick install from Terminal
 
-Paste this whole block into Konsole as your regular desktop user. It downloads **Virtual Notch 2.1.0 RC 1**, verifies the SHA-256 checksum, and installs it for your account. [GitHub prerelease](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.1)
+Paste this whole block into Konsole as your regular desktop user. It downloads **Virtual Notch 2.1.0 RC 2**, verifies the SHA-256 checksum, and installs it for your account. [GitHub prerelease](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.2)
 
 ```bash
 bash -c '
@@ -31,8 +31,8 @@ trap cleanup EXIT
 cd "$dir"
 file=virtualnotch-2.1.0.tar.gz
 curl -fLSs --proto "=https" -o "$file" \
-  "https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/download/v2.1.0-rc.1/$file"
-printf "%s  %s\n" "17cf210b2da15fc85af64a0919e656dfe4e317e91b8aded3a13bc7f216f353e7" "$file" | sha256sum --check -
+  "https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/download/v2.1.0-rc.2/$file"
+printf "%s  %s\n" "4d45272eff6b3a078f0f76153088a9db4716fb8cef73cc36efc809744bd51014" "$file" | sha256sum --check -
 tar -xzf "$file"
 cd virtualnotch-2.1.0
 ./install.sh
@@ -43,7 +43,7 @@ When the installer prints **Virtual Notch packages verified**, [add the widget a
 
 ### Manual download or source checkout
 
-**From the prerelease**, download `virtualnotch-2.1.0.tar.gz`, open Konsole in the download folder, and extract it. [Release downloads](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.1)
+**From the prerelease**, download `virtualnotch-2.1.0.tar.gz`, open Konsole in the download folder, and extract it. [Release downloads](https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/releases/tag/v2.1.0-rc.2)
 
 ```bash
 tar -xzf virtualnotch-2.1.0.tar.gz
