@@ -2,8 +2,7 @@
     "KPackageStructure": "KWin/Script",
     "KPlugin": {
         "Authors": [
-            { "Name": "wnibraj" },
-            { "Name": "GaneshNil", "Email": "" }
+            { "Name": "Ganesh Nil", "Web": "https://github.com/GaneshNil" }
         ],
         "Description": "Hover helper for the Virtual Notch Dynamic Island: coordinates cursor position and expanded card interaction zones.",
         "EnabledByDefault": false,

@@ -1,0 +1,12 @@
+Virtual Notch — upstream attribution
+
+Original Plasma Virtual Notch by wnibraj.
+This extended fork is maintained by Ganesh Nil.
+
+Original project: https://github.com/wnibraj/plasma-virtual-notch
+Original source revision: ea60a81acad447f364a615425eefd4f5d66026d0
+Complete original commit attribution is preserved in the archive branch:
+https://github.com/GaneshNil/KDE-Plasma-Virtual-Notch/tree/archive/pre-contributor-cleanup
+
+Distributed under the GNU General Public License, version 2 or later.
+The original copyright and license notices apply to their respective contributions.

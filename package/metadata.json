@@ -2,8 +2,7 @@
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
         "Authors": [
-            { "Name": "wnibraj" },
-            { "Name": "GaneshNil", "Email": "" }
+            { "Name": "Ganesh Nil", "Web": "https://github.com/GaneshNil" }
         ],
         "Category": "System Information",
         "Description": "Dynamic Island & System Control Center for KDE Plasma 6.6+ Wayland: hardware sensors, MPRIS media, quick toggles, notifications, and wallpaper island.",
